@@ -36,3 +36,4 @@ npm run apk     # android/app/build/outputs/apk/debug/app-debug.apk
 - Shriftlar Adobe Fonts tavsiyasi asosida tanlangan: sarlavha va raqamlar uchun **Montserrat**, matn uchun **Fira Sans**. Ikkalasi ham OFL litsenziyali va `www/fonts/` ichida, shuning uchun ilova internetsiz ham shu ko'rinishda ishlaydi.
 - Ranglar: to'q fon, energiya uchun oltin-to'q sariq gradient, bajarilgan ishlar uchun yashil, ogohlantirish uchun marjon rang.
 - Pastki menyu suzuvchi panel, ikonkalar SVG chizilgan, faol bo'lim gradient bilan ajratiladi.
+- Ilova ikonkasi va splash ekrani shu uslubda: gradient halqa, uchida uchqun, ichida yashil belgi. Ularni `node icon-src.js` qayta chizadi.
