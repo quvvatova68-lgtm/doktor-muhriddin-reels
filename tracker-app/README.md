@@ -30,3 +30,9 @@ npm run apk     # android/app/build/outputs/apk/debug/app-debug.apk
 - Bildirishnomalar (Android 13+ da ilova o'zi so'raydi) — ertalabki/kechki savollar va pomidor tugashi uchun.
 - Aniq vaqtli eslatmalar uchun «Signallar va eslatmalar» ruxsati va batareya tejashdan chiqarish tavsiya etiladi (Xiaomi, Samsung va b.).
 - Kamera, joylashuv, kontaktlar kerak emas; ma'lumot faqat telefonda saqlanadi.
+
+## Dizayn
+
+- Shriftlar Adobe Fonts tavsiyasi asosida tanlangan: sarlavha va raqamlar uchun **Montserrat**, matn uchun **Fira Sans**. Ikkalasi ham OFL litsenziyali va `www/fonts/` ichida, shuning uchun ilova internetsiz ham shu ko'rinishda ishlaydi.
+- Ranglar: to'q fon, energiya uchun oltin-to'q sariq gradient, bajarilgan ishlar uchun yashil, ogohlantirish uchun marjon rang.
+- Pastki menyu suzuvchi panel, ikonkalar SVG chizilgan, faol bo'lim gradient bilan ajratiladi.
