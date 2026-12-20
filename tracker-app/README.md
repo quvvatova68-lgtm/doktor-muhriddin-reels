@@ -54,4 +54,8 @@ O'zgarish shu va keyingi haftalarga qo'llanadi, o'tgan haftalar tarixi saqlanadi
 
 ## Odatlar davriyligi
 
-«Ideal men» ro'yxatlarida har odatga davriylik beriladi (⏱ tugmasi): har kuni, 2/3 kunda bir, haftada bir, 2 haftada bir yoki «so'ralmasin». Ilova odatni faqat vaqti kelganda so'raydi va ideal kun bahosiga ham faqat shularni qo'shadi. Tashqi ko'rinish standarti: soqol — 3 kunda bir, tirnoq va poyabzal — haftada bir, dush, tish, kiyim, qaddi-qomat — so'ralmaydi. Tashqi ko'rinish faqat kechki savollarda so'raladi.
+«Ideal men» ro'yxatlarida har odatga davriylik beriladi (⏱ tugmasi): har kuni, 2/3 kunda bir, haftada bir, 2 haftada bir yoki «so'ralmasin». Ilova odatni faqat vaqti kelganda so'raydi va ideal kun bahosiga ham faqat shularni qo'shadi. Tashqi ko'rinish odatlari (soch, soqol, tirnoq, poyabzal, dush, tish, kiyim, qaddi-qomat) standart holatda umuman so'ralmaydi; kerak bo'lsa ⏱ orqali yoqiladi.
+
+## Moliya: har kuni 21:00 da
+
+Ilova har kuni belgilangan vaqtda (standart 21:00, Sozlamalarda «💸 Moliya») o'zi so'raydi: avval bugungi xarajatlar (summa → kategoriya → hisob → izoh, bir nechta qo'shish mumkin), keyin kirim, oxirida kun va oy yakuni. APK'da shu vaqtda bildirishnoma keladi. «Bugun» va «Moliya» bo'limlarida ham kiritish tugmasi bor.
