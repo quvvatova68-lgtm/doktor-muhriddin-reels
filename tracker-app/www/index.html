@@ -195,8 +195,12 @@ const TIPS={
  sleep:['Kattalarga sutkasiga <b>7–9 soat</b> uyqu kerak.','<b>Har kuni bir vaqtda</b> yoting va turing, dam olish kunlari ham (±30 daqiqa) — bu soatning o\'zidan muhimroq.','Xona <b>salqin, qorong\'i va tinch</b> bo\'lsin; telefon yotoqdan uzoqda.','Kofein — tushdan keyin yo\'q; kechki ovqat uxlashdan 2–3 soat oldin.','Ertalab 10 daqiqa kun yorug\'i — biologik soatni to\'g\'rilaydi, kechasi oson uxlatadi.'],
  sport:['JSST tavsiyasi: haftasiga <b>150 daqiqa o\'rtacha</b> (tez yurish, velosiped) yoki 75 daqiqa jadal kardio.','Haftasiga <b>2+ marta kuch mashqi</b> — barcha asosiy mushak guruhlari.','Kuniga 7–10 ming qadam; uzoq o\'tirsangiz har soatda turib yuring.','Yuklamani asta oshiring: har hafta ozgina ko\'proq og\'irlik yoki takror.','Mashqdan oldin 5 daqiqa qizish, keyin cho\'zilish.'],
  rest:['<b>Faol dam</b> (sayr, sport, suhbat) telefon ko\'rishdan ko\'ra yaxshiroq tiklaydi.','Ish ichida qisqa tanaffuslar — pomidor taymeri bilan (25 + 5).','Haftada bir kun ishdan to\'liq uzilish — kitobdagi «erkin blok».','Charchoq kuchli bo\'lsa — avval uyquni tuzating, keyin boshqasini.']};
+/* Davriylik: 1 — har kuni, 2/3/7/14 — shuncha kunda bir so'raladi, 0 — so'ralmaydi (faqat ro'yxatda turadi) */
+const FREQ=[[1,'Har kuni'],[2,'2 kunda bir'],[3,'3 kunda bir'],[7,'Haftada bir'],[14,'2 haftada bir'],[0,'So\'ralmasin']];
+const LOOK_F=[0,3,7,0,7,0,0];
+function defF(k,id,j){if(k==='look'){const m=/^look(\d+)$/.exec(id);if(m&&LOOK_F[+m[1]]!=null)return LOOK_F[+m[1]];if(j!=null&&LOOK_F[j]!=null&&!id)return LOOK_F[j]}return 1}
 function normI(I){I=I&&typeof I==='object'?I:{};const lists={};
-  for(const k in LISTS){const src=I.lists&&Array.isArray(I.lists[k])?I.lists[k]:LIST_DEF[k].map((n,j)=>({id:k+j,n}));lists[k]=src.filter(x=>x&&x.n).map(x=>({id:String(x.id),n:String(x.n)}))}
+  for(const k in LISTS){const src=I.lists&&Array.isArray(I.lists[k])?I.lists[k]:LIST_DEF[k].map((n,j)=>({id:k+j,n}));lists[k]=src.filter(x=>x&&x.n).map(x=>({id:String(x.id),n:String(x.n),f:FREQ.some(([v])=>v===x.f)?x.f:defF(k,String(x.id))}))}
   return{ideal:I.ideal||'',areas:I.areas&&typeof I.areas==='object'?I.areas:{},rate:I.rate&&typeof I.rate==='object'?I.rate:{},wd:I.wd&&typeof I.wd==='object'?I.wd:{},lists}}
 /* ====== Sana yordamchilari ====== */
 const DAY_MS=864e5;
@@ -861,9 +865,14 @@ function H(date){return S.H[date]||(S.H[date]={})}
 function mins(t){if(!t)return null;const[a,b]=t.split(':').map(Number);return a*60+b}
 function sleepHours(h){if(!h||!h.bed||!h.wake)return null;let d=mins(h.wake)-mins(h.bed);if(d<=0)d+=1440;return d/60}
 function exMin(h,kind){return(h&&h.ex||[]).filter(e=>!kind||kind.includes(e.k)).reduce((a,e)=>a+e.m,0)}
-function listPct(h){let tot=0,on=0;for(const k in S.I.lists)for(const x of S.I.lists[k]){tot++;if(h&&h.ck&&h.ck[x.id])on++}return tot?on/tot:0}
+function lastCk(id,before){let best=null;for(const d in S.H){if(d>=before)continue;const c=S.H[d].ck;if(c&&c[id]&&(!best||d>best))best=d}return best}
+/* Shu kuni bu odat so'raladimi: davriyligi yetgan bo'lsa yoki shu kuni belgilangan bo'lsa */
+function dueOn(z,key){const f=z.f==null?1:z.f;if(f===1)return true;if(f===0)return false;const l=lastCk(z.id,key);return !l||Math.round((parseD(key)-parseD(l))/DAY_MS)>=f}
+function nextIn(z,key){const l=lastCk(z.id,key);if(!l||!z.f)return 0;return Math.max(0,z.f-Math.round((parseD(key)-parseD(l))/DAY_MS))}
+function relevant(L,key){const h=S.H[key]||{};return L.filter(z=>dueOn(z,key)||(h.ck&&h.ck[z.id]))}
+function listPct(h,key){let tot=0,on=0;for(const k in S.I.lists)for(const x of (key?relevant(S.I.lists[k],key):S.I.lists[k])){tot++;if(h&&h.ck&&h.ck[x.id])on++}return tot?on/tot:0}
 function idealScore(date){const h=S.H[date]||{};const sh=sleepHours(h);
-  const sl=sh==null?0:Math.min(1,sh/(S.HS.sleep-.5));const sp=Math.min(1,exMin(h)/20),wa=Math.min(1,(h.water||0)/S.HS.water),rt=listPct(h);
+  const sl=sh==null?0:Math.min(1,sh/(S.HS.sleep-.5));const sp=Math.min(1,exMin(h)/20),wa=Math.min(1,(h.water||0)/S.HS.water),rt=listPct(h,date);
   return{total:Math.round((sl*.25+sp*.2+wa*.15+rt*.4)*100),sl,sp,wa,rt}}
 function weekEx(date){const m=mondayOf(parseD(date));let car=0,str=0;for(let k=0;k<7;k++){const d=new Date(m);d.setDate(d.getDate()+k);const h=S.H[fmt(d)];if(!h)continue;car+=exMin(h,['cardio','walk','sport']);str+=(h.ex||[]).filter(e=>e.k==='strength').length}return{car,str}}
 const EX=[['strength','🏋️','Kuch',45],['cardio','🏃','Kardio',30],['walk','🚶','Yurish',30],['stretch','🧘','Cho\'zilish',10],['sport','⚽','O\'yin',60]];
@@ -895,9 +904,10 @@ function rIdeal(){
     <div class="row" style="margin-top:10px"><span class="sp sm">⚖️ Vazn (ixtiyoriy)</span><input type="number" inputmode="decimal" step="0.1" style="width:120px" value="${h.kg||''}" placeholder="kg" onchange="H('${key}').kg=+this.value||null;save()"></div></div>`;
   // ro'yxatlar
   if(!openL)openL=new Set(defOpen());
-  for(const k in LISTS){const L=S.I.lists[k],on=L.filter(z=>h.ck&&h.ck[z.id]).length,op=openL.has(k);
-    x+=`<div class="card"><h3 class="lh" onclick="openL.has('${k}')?openL.delete('${k}'):openL.add('${k}');render()">${op?'▾':'▸'} ${LISTS[k]}<span class="sp"></span><span class="pill" style="${on===L.length&&L.length?'background:#1f4d33;color:var(--ok)':''}">${on}/${L.length}</span>${op?`<button class="mini" onclick="event.stopPropagation();listForm('${k}')">✎</button>`:''}</h3>
-      ${!op?'':L.map(z=>{const c=h.ck&&h.ck[z.id];return`<div class="ck ${c?'on':''}" onclick="toggleCk('${key}','${z.id}')"><i>${c?'✓':''}</i><span>${esc(z.n)}</span></div>`}).join('')}</div>`}
+  for(const k in LISTS){const AL=S.I.lists[k],L=relevant(AL,key),rest=AL.filter(z=>!L.includes(z)),on=L.filter(z=>h.ck&&h.ck[z.id]).length,op=openL.has(k);
+    x+=`<div class="card"><h3 class="lh" onclick="openL.has('${k}')?openL.delete('${k}'):openL.add('${k}');render()">${op?'▾':'▸'} ${LISTS[k]}<span class="sp"></span><span class="pill" style="${on===L.length&&L.length?'background:#1f4d33;color:var(--ok)':''}">${on}/${L.length}</span>${op?`<button class="mini" title="Qanchalik tez-tez" onclick="event.stopPropagation();freqForm('${k}')">⏱</button><button class="mini" onclick="event.stopPropagation();listForm('${k}')">✎</button>`:''}</h3>
+      ${!op?'':L.map(z=>{const c=h.ck&&h.ck[z.id];return`<div class="ck ${c?'on':''}" onclick="toggleCk('${key}','${z.id}')"><i>${c?'✓':''}</i><span>${esc(z.n)}${z.f>1?` <span class="mut sm">· ${FREQ.find(f=>f[0]===z.f)[1].toLowerCase()}</span>`:''}</span></div>`}).join('')}
+      ${op&&rest.length?`<details class="more" style="margin:6px 0 0"><summary>Bugun so'ralmaydi: ${rest.length} ta</summary>${rest.map(z=>{const n=nextIn(z,key);return`<div class="ck" onclick="toggleCk('${key}','${z.id}')"><i></i><span class="mut">${esc(z.n)} <span class="sm">· ${z.f===0?'so\'ralmaydi':n?n+' kundan keyin':''}</span></span></div>`}).join('')}</details>`:''}</div>`}
   x+=`<div class="mut sm" style="padding:0 4px 8px">Bu kun tavsiyalari va kiyinish qo'llanmasi — «Ideal men» bo'limida, o'zgarish dinamikasi — «Tahlil»da.</div>`;
   $('#app').innerHTML=x;
 }
@@ -909,7 +919,10 @@ function exForm(key){modal(`<h3>Mashq qo'shish</h3><label>Turi</label><select id
   q('#ok').onclick=()=>{const m=+q('#em').value;if(!(m>0))return toast('Daqiqani kiriting');const h=H(key);(h.ex=h.ex||[]).push({k:q('#ek').value,m,note:q('#en').value.trim()});save();close();render()}})}
 function listForm(k){const L=S.I.lists[k];modal(`<h3>${LISTS[k]}</h3><div class="mut sm">Har qatorga bitta odat. O'chirish uchun qatorni o'chiring.</div><textarea id="lt" style="min-height:200px;font-size:14px">${esc(L.map(z=>z.n).join('\n'))}</textarea>
   <button class="b sm" id="df" style="margin-top:6px">Standart ro'yxatni tiklash</button>${BTN}`,(box,close)=>{const q=x=>box.querySelector(x);q('#cx').onclick=close;q('#df').onclick=()=>{q('#lt').value=LIST_DEF[k].join('\n')};
-  q('#ok').onclick=()=>{const old=new Map(L.map(z=>[norm(z.n),z.id]));S.I.lists[k]=q('#lt').value.split('\n').map(v=>v.trim()).filter(Boolean).map(n=>({id:old.get(norm(n))||uid(k),n}));save();close();render()}})}
+  q('#ok').onclick=()=>{const old=new Map(L.map(z=>[norm(z.n),z.id]));const oldF=new Map(L.map(z=>[z.id,z.f]));S.I.lists[k]=q('#lt').value.split('\n').map(v=>v.trim()).filter(Boolean).map(n=>{const id=old.get(norm(n))||uid(k);return{id,n,f:oldF.has(id)?oldF.get(id):1}});save();close();render()}})}
+function freqForm(k){const L=S.I.lists[k];modal(`<h3>⏱ ${LISTS[k]}: qanchalik tez-tez?</h3><div class="mut sm">Ilova har bir odatni faqat vaqti kelganda so'raydi. Masalan, tirnoq — haftada bir, soqol — 3 kunda bir.</div>
+  ${L.map(z=>`<div class="row" style="margin-top:10px"><span class="sp">${esc(z.n)}</span><select data-id="${z.id}" style="width:150px">${FREQ.map(([v,l])=>`<option value="${v}" ${v===(z.f??1)?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}${BTN}`,(box,close)=>{const q=x=>box.querySelector(x);q('#cx').onclick=close;
+  q('#ok').onclick=()=>{box.querySelectorAll('select[data-id]').forEach(sel=>{const z=L.find(x=>x.id===sel.dataset.id);if(z)z.f=+sel.value});save();close();render();toast('Saqlandi')}})}
 function rIdealMe(seg){
   setHead('Ideal men','Eng yaxshi versiyangiz');
   const mon=dayKey(0).slice(0,7),pm=(()=>{let[y,m]=mon.split('-').map(Number);m--;if(!m){m=12;y--}return y+'-'+String(m).padStart(2,'0')})();
@@ -1032,7 +1045,7 @@ function wizard(title,steps,onEnd){
   draw();
 }
 const SCALE5=(ics,labels)=>[1,2,3,4,5].map(v=>({v,ic:ics[v-1],l:labels?labels[v-1]:null}));
-function listStep(key,k,q,sub){const L=S.I.lists[k];return{q,sub,type:'multi',when:()=>L.length,opts:L.map(z=>({v:z.id,l:z.n})),
+function listStep(key,k,q,sub){const L=relevant(S.I.lists[k],key);return{q,sub,type:'multi',when:()=>L.length,opts:L.map(z=>({v:z.id,l:z.n})),
   get:()=>Object.keys((S.H[key]||{}).ck||{}).filter(id=>S.H[key].ck[id]),set:sel=>{const h=H(key);h.ck=h.ck||{};for(const z of L)h.ck[z.id]=sel.has(z.id)}}}
 function startMorning(){
   const key=dayKey(0),h=H(key),o=D(key),ts=tasksOn(key),mon=key.slice(0,7);const b=snap();
@@ -1045,7 +1058,6 @@ function startMorning(){
     AS().goal==='write'?{q:'✍️ Bugungi maqsadlaringiz',sub:'Brayan Treysi: har kuni qaytadan yozing — «Men…» bilan, hozirgi zamonda.',type:'text',ph:'1. Men …\n2. Men …\n3. Men …',get:()=>o.goals||'',set:v=>{if(v)o.goals=v}}
       :{q:'🎯 Bugungi yo\'nalish',sub:'12 haftalik maqsadlaringiz va bugungi reja. Bir nazar tashlang.',type:'view',html:reviewHTML,btn:'Ko\'rib chiqdim ✓',set:()=>{o.gRead=true}},
     listStep(key,'am','☀️ Ertalabki tartibdan nimalar bajarildi?','Bajarilganini belgilang. Qolganini hozir qilsa ham bo\'ladi.'),
-    listStep(key,'look','👔 Tashqi ko\'rinish tayyormi?'),
     ...AREAS.map(([k,ic,l],j)=>({q:`${ic} ${l}`,sub:j?'1–10, birinchi fikringiz to\'g\'ri':'Yangi oy — hayot g\'ildiragi. Bu sohani hozir 1–10 qanday baholaysiz?',type:'chips',cols:5,when:()=>!S.I.rate[mon]&&+key.slice(8)<=7,
       opts:[1,2,3,4,5,6,7,8,9,10].map(v=>({v,l:String(v)})),get:()=>(S.I.rate[mon]||{})[k],set:v=>{(S.I.rate[mon]=S.I.rate[mon]||{})[k]=v}})),
     {type:'end',ic:'🌅',q:'Kun tayyor!',html:()=>{const v=sleepHours(h),f=o.frog&&ts.find(z=>z.x.id===o.frog),qt=QUOTES[dayHash(key)%QUOTES.length];
@@ -1065,7 +1077,7 @@ function startEvening(key){
     {q:'Kayfiyatingiz qanday?',type:'chips',cols:5,opts:SCALE5(['😞','😕','😐','🙂','😄']),get:()=>h.mo,set:v=>h.mo=v},
     {q:'Energiyangiz kun oxirida?',type:'chips',cols:5,when:()=>!h.en,opts:SCALE5(['🪫','😮‍💨','🙂','💪','⚡']),get:()=>h.en,set:v=>h.en=v},
     listStep(key,'rest','🌿 Bugun to\'g\'ri dam oldingizmi?'),
-    listStep(key,'look','👔 Tashqi ko\'rinish'),
+    listStep(key,'look','👔 Tashqi ko\'rinish','Bugun vaqti kelganlari. Qolganlari o\'z vaqtida so\'raladi.'),
     {q:'🙏 Bugun nima yaxshi bo\'ldi?',sub:'3 ta narsa — kichik bo\'lsa ham. Shukr miyani yaxshi narsalarni ko\'rishga o\'rgatadi.',type:'text',ph:'1. …\n2. …\n3. …',get:()=>h.grat||'',set:v=>{if(v)h.grat=v}},
     {q:'🐸 Ertangi qurbaqa qaysi?',sub:'Treysi: ertangi kunni kechqurun rejalang — ertalab vaqt yo\'qotmaysiz.',type:'chips',when:()=>isT&&tts.length,
       opts:tts.map(z=>({v:z.x.id,ic:z.x.pr||'•',l:z.x.n})),get:()=>(S.D[tk]||{}).frog,set:v=>{const t=D(tk);t.frog=v;t.planned=true}},

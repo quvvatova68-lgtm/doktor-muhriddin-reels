@@ -51,3 +51,7 @@ O'zgarish shu va keyingi haftalarga qo'llanadi, o'tgan haftalar tarixi saqlanadi
 - Pomidor ekranida taktika yo'nalishlar bo'yicha guruhlab tanlanadi; har pomidor shu taktikaga va yo'nalishga yoziladi, kunlik son bajarilsa taktika o'zi belgilanadi.
 - «Bu hafta maqsadlar bo'yicha» kartasi: har yo'nalishda bajarilgan / rejadagi pomidorlar va jami soat.
 - «12 hafta» bo'limida har maqsad ostida shu siklda unga sarflangan pomidorlar va soat ko'rinadi.
+
+## Odatlar davriyligi
+
+«Ideal men» ro'yxatlarida har odatga davriylik beriladi (⏱ tugmasi): har kuni, 2/3 kunda bir, haftada bir, 2 haftada bir yoki «so'ralmasin». Ilova odatni faqat vaqti kelganda so'raydi va ideal kun bahosiga ham faqat shularni qo'shadi. Tashqi ko'rinish standarti: soqol — 3 kunda bir, tirnoq va poyabzal — haftada bir, dush, tish, kiyim, qaddi-qomat — so'ralmaydi. Tashqi ko'rinish faqat kechki savollarda so'raladi.
