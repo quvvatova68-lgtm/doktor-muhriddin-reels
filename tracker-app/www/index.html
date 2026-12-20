@@ -1009,11 +1009,12 @@ function reviewGoals(){const key=dayKey(0);modal(`<h3>🎯 Kunlik ko'rib chiqish
 
 /* ====== ILOVA O'ZI SO'RAYDI: savol-javob oqimlari ====== */
 function AS(){return S.AS||(S.AS={...AS_DEF})}
+let wizNext=null; // wizard tugagach ochiladigan keyingi oqim (masalan, kun yakuni: kechki savollar → moliya)
 function wizard(title,steps,onEnd){
   steps=steps.filter(st=>!st.when||st.when());if(!steps.length)return;
   let i=0;const ov=document.createElement('div');ov.className='wiz';document.body.append(ov);
   const go_=k=>{i=k;draw()};
-  function finish(){ov.remove();save();render();onEnd&&onEnd();setTimeout(autoAsk,700)}
+  function finish(){ov.remove();save();render();onEnd&&onEnd();const nx=wizNext;wizNext=null;setTimeout(nx||autoAsk,700)}
   function draw(){
     if(i>=steps.length)return finish();
     const st=steps[i];if(st.when2&&!st.when2()){i++;return draw()}
@@ -1034,7 +1035,7 @@ function wizard(title,steps,onEnd){
       <div class="wb"><div class="wq">${typeof st.q==='function'?st.q():st.q}</div>${st.sub?`<div class="ws">${typeof st.sub==='function'?st.sub():st.sub}</div>`:''}${body}</div>
       ${st.type==='end'?'':`<div class="wf">${i?'<button class="b" id="wbk">‹ Orqaga</button>':''}<span class="sp"></span><button class="b" id="wsk">O'tkazish ›</button></div>`}`;
     const q=x=>ov.querySelector(x);
-    q('#wx').onclick=()=>{ov.remove();save();render()};
+    q('#wx').onclick=()=>{ov.remove();wizNext=null;save();render()};
     if(q('#wbk'))q('#wbk').onclick=()=>go_(Math.max(0,i-1));
     if(q('#wsk'))q('#wsk').onclick=()=>go_(i+1);
     const after=()=>{save();if(navigator.vibrate)navigator.vibrate(8);setTimeout(()=>go_(i+1),140)};
@@ -1132,6 +1133,8 @@ function moneyStep(key,t){let cat=null,acc=null;
      q('#madd').onclick=()=>{if(add()){toast('✓ '+money(+q('#ma').value));redraw();setTimeout(()=>{const i=ov.querySelector('#ma');i&&i.focus()},50)}};
      q('#ma').onkeydown=e=>{if(e.key==='Enter')q('#madd').click()};
      q('#mok').onclick=()=>{if(+q('#ma').value>0&&!add())return;next()}}}}
+/* Kun yakuni: kechki savollar, keyin moliya (bitta bildirishnomadan) */
+function startDayEnd(){const o=D(dayKey(0));if(o.pmDone){if(!o.finDone)startMoney();return}if(!o.finDone)wizNext=()=>{if(!D(dayKey(0)).finDone)startMoney()};startEvening();if(!document.querySelector('.wiz')&&wizNext){const n=wizNext;wizNext=null;n()}}
 function startMoney(key){key=key||dayKey(0);const o=D(key);
   wizard('Moliya — kun yakuni',[moneyStep(key,'out'),moneyStep(key,'in'),
    {type:'end',ic:'💰',q:'Hisob yopildi!',html:()=>{const out=dayTx(key,'out').filter(x=>x.cat!==SAVINGS).reduce((a,x)=>a+x.a,0),inn=dayTx(key,'in').reduce((a,x)=>a+x.a,0),sav=dayTx(key,'out').filter(x=>x.cat===SAVINGS).reduce((a,x)=>a+x.a,0);
@@ -1143,14 +1146,15 @@ function startMoney(key){key=key||dayKey(0);const o=D(key);
 /* APK: har kuni belgilangan vaqtda bildirishnoma (ilova yopiq bo'lsa ham) */
 async function scheduleDaily(){const ln=LN();if(!ln)return;try{await ln.cancel({notifications:[{id:11},{id:12},{id:13},{id:14}]});if(!AS().notify)return;
   const perm=await ln.requestPermissions();if(perm.display!=='granted')return;
-  const hm=t=>{const[a,b]=t.split(':').map(Number);return{hour:a,minute:b}};
+  const hm=t=>{const[a,b]=t.split(':').map(Number);return{hour:a,minute:b}},same=(AS().fin||'21:00')===AS().pm;
   await ln.schedule({notifications:[
     {id:11,title:'☀️ Xayrli tong!',body:'1 daqiqalik ertalabki savollar: uyqu, energiya va bugungi qurbaqa.',schedule:{on:hm(AS().am),allowWhileIdle:true},extra:{flow:'am'}},
-    {id:12,title:'🌙 Kunni yakunlaymiz',body:'2 daqiqa: nima bajarildi, ertangi qurbaqa qaysi?',schedule:{on:hm(AS().pm),allowWhileIdle:true},extra:{flow:'pm'}},
-    {id:14,title:'💸 Bugungi xarajatlar',body:'1 daqiqa: bugun pul nimalarga ketdi? Kiritib qo\'ying.',schedule:{on:hm(AS().fin||'21:00'),allowWhileIdle:true},extra:{flow:'fin'}},
+    ...(same?[{id:12,title:'🌙 Kun yakuni',body:'3 daqiqa: nima bajarildi, ertangi qurbaqa va bugungi xarajatlar.',schedule:{on:hm(AS().pm),allowWhileIdle:true},extra:{flow:'day'}}]
+     :[{id:12,title:'🌙 Kunni yakunlaymiz',body:'2 daqiqa: nima bajarildi, ertangi qurbaqa qaysi?',schedule:{on:hm(AS().pm),allowWhileIdle:true},extra:{flow:'pm'}},
+       {id:14,title:'💸 Bugungi xarajatlar',body:'1 daqiqa: bugun pul nimalarga ketdi? Kiritib qo\'ying.',schedule:{on:hm(AS().fin||'21:00'),allowWhileIdle:true},extra:{flow:'fin'}}]),
     {id:13,title:'📝 Haftalik xulosa kuni',body:'Bugun yakshanba — hafta bahoyingiz va keyingi haftaning fokusi.',schedule:{on:{weekday:1,hour:18,minute:0},allowWhileIdle:true},extra:{flow:'pm'}}]})}catch(e){console.warn(e)}}
 function initNotifyTap(){const ln=LN();if(!ln||!ln.addListener)return;ln.addListener('localNotificationActionPerformed',e=>{const f=e&&e.notification&&e.notification.extra&&e.notification.extra.flow;
-  setTimeout(()=>{if(document.querySelector('.wiz'))return;if(f==='am')startMorning();else if(f==='pm')startEvening();else if(f==='fin')startMoney()},300)})}
+  setTimeout(()=>{if(document.querySelector('.wiz'))return;if(f==='am')startMorning();else if(f==='pm')startEvening();else if(f==='fin')startMoney();else if(f==='day')startDayEnd()},300)})}
 
 /* ====== SOZLAMALAR ====== */
 function rSet(){

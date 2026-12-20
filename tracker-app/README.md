@@ -58,4 +58,4 @@ O'zgarish shu va keyingi haftalarga qo'llanadi, o'tgan haftalar tarixi saqlanadi
 
 ## Moliya: har kuni 21:00 da
 
-Ilova har kuni belgilangan vaqtda (standart 21:00, Sozlamalarda «💸 Moliya») o'zi so'raydi: avval bugungi xarajatlar (summa → kategoriya → hisob → izoh, bir nechta qo'shish mumkin), keyin kirim, oxirida kun va oy yakuni. APK'da shu vaqtda bildirishnoma keladi. «Bugun» va «Moliya» bo'limlarida ham kiritish tugmasi bor.
+Ilova har kuni belgilangan vaqtda (standart 21:00, Sozlamalarda «💸 Moliya») o'zi so'raydi: avval bugungi xarajatlar (summa → kategoriya → hisob → izoh, bir nechta qo'shish mumkin), keyin kirim, oxirida kun va oy yakuni. APK'da shu vaqtda bildirishnoma keladi; kechki savollar bilan vaqti bir xil bo'lsa, ikkalasi bitta «🌙 Kun yakuni» bildirishnomasiga birlashadi (avval kechki savollar, keyin moliya). «Bugun» va «Moliya» bo'limlarida ham kiritish tugmasi bor.
