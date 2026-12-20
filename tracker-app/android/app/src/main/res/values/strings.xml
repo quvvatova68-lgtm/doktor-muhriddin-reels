@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Odat va Moliya</string>
+    <string name="title_activity_main">Odat va Moliya</string>
+    <string name="package_name">uz.muhriddin.odatmoliya</string>
+    <string name="custom_url_scheme">uz.muhriddin.odatmoliya</string>
+</resources>
