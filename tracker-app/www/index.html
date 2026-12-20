@@ -145,7 +145,7 @@ const DEFAULT_CATS={out:[
  in:[{n:'Зарплата',ic:'💼'},{n:'Подработка',ic:'💵'},{n:'Помощь',ic:'🤝'},{n:'Прочее',ic:'➕'}]};
 
 /* Ideal men doimiylari (yuklashdan oldin kerak) */
-const AS_DEF={auto:true,am:'07:00',pm:'21:00',notify:true};
+const AS_DEF={auto:true,am:'07:00',pm:'21:00',notify:true,goal:'read'};
 const HS_DEF={sleep:8,bed:'23:00',water:8,cardio:150,strength:2,steps:8000};
 const LISTS={am:'☀️ Ertalabki tartib',pm:'🌙 Kechki tartib',look:'👔 Tashqi ko\'rinish',rest:'🌿 To\'g\'ri dam olish'};
 const LIST_DEF={
@@ -349,10 +349,10 @@ function ctxLine(){
 function votesOn(date){let v=0;const d=parseD(date),w=weekIdx(d),i=dayIdx(d);
   if(w>=0&&S.W[w])for(const g of S.W[w].goals)for(const t of g.ts)if(t.d[i])v++;
   const h=S.H[date];if(h){v+=Object.values(h.ck||{}).filter(Boolean).length+(h.ex||[]).length+((h.water||0)>=S.HS.water?1:0)}
-  if(S.D[date]&&S.D[date].goals)v++;return v}
+  if(S.D[date]&&(S.D[date].goals||S.D[date].gRead))v++;return v}
 function votesTotal(){let v=0;for(const wk of S.W)for(const g of wk.goals)for(const t of g.ts)v+=t.d.filter(Boolean).length;
   for(const k in S.H){const h=S.H[k];v+=Object.values(h.ck||{}).filter(Boolean).length+(h.ex||[]).length}
-  for(const k in S.D)if(S.D[k].goals)v++;return v}
+  for(const k in S.D)if(S.D[k].goals||S.D[k].gRead)v++;return v}
 const LVL=['Boshlovchi','Harakatdagi','Izchil','Intizomli','Kuchli','Ustoz','Namuna'];
 function level(v){const n=Math.floor(Math.sqrt(v/12));const cur=12*n*n,next=12*(n+1)*(n+1);return{n:n+1,name:LVL[Math.min(n,LVL.length-1)],p:(v-cur)/(next-cur),need:next-v}}
 function celebrate(msg){
@@ -418,8 +418,10 @@ function rToday(){
     <div class="mut sm">Hafta bahosi (bugungacha): <b style="color:${ws.pct==null?'inherit':ws.pct>=.85?'var(--ok)':'var(--acc)'}">${ws.pct==null?'—':Math.round(ws.pct*100)+'%'}</b> · maqsad 85%</div>
     <div class="sm" style="margin-top:6px">🗳 Bugun <b>${vt}</b> ta ovoz · ${lv.n}-daraja «${lv.name}»</div><div class="lvl"><i style="width:${lv.p*100}%"></i></div></div></div>`;
   // kunlik maqsadlar
-  h+=o.goals?`<div class="card row" onclick="goalsForm('${key}')" style="cursor:pointer"><span style="font-size:22px">✍️</span><div class="sp"><b>Kunlik maqsadlar yozildi ✓</b><div class="mut sm">${esc(o.goals.split('\n')[0]).slice(0,80)}${o.goals.includes('\n')?' …':''}</div></div></div>`
-    :`<div class="banner ${hr<12?'warn':'err'}" onclick="goalsForm('${key}')" style="cursor:pointer">✍️ <b>Bugungi maqsadlaringizni yozing</b> — Brayan Treysi: har kuni ertalab 10 ta maqsadni «Men…» bilan qayta yozish. <span class="b sm" style="display:inline-block;margin-top:6px">Yozish</span></div>`;
+  if(AS().goal==='write')h+=o.goals?`<div class="card row" onclick="goalsForm('${key}')" style="cursor:pointer"><span style="font-size:22px">✍️</span><div class="sp"><b>Kunlik maqsadlar yozildi ✓</b><div class="mut sm">${esc(o.goals.split('\n')[0]).slice(0,80)}${o.goals.includes('\n')?' …':''}</div></div></div>`
+    :`<div class="card ask" onclick="goalsForm('${key}')"><span style="font-size:24px">✍️</span><div class="sp"><b>Bugungi maqsadlarni yozish</b><div class="mut sm">Treysi usuli: «Men…» bilan, 3–10 ta</div></div><span class="b sm">Yozish</span></div>`;
+  else h+=o.gRead?`<div class="card row" onclick="reviewGoals()" style="cursor:pointer"><span style="font-size:22px">🎯</span><div class="sp"><b>Maqsadlar ko'rib chiqildi ✓</b><div class="mut sm">${esc(goalLine())}</div></div><span class="mut">›</span></div>`
+    :`<div class="card ask" onclick="reviewGoals()"><span style="font-size:24px">🎯</span><div class="sp"><b>Kunlik ko'rib chiqish</b><div class="mut sm">12 haftalik maqsadlar va bugungi reja — 30 soniya</div></div><span class="b sm">Ko'rish</span></div>`;
   // qurbaqa
   const fr=o.frog&&ts.find(z=>z.x.id===o.frog);
   if(fr){const x=fr.x;h+=`<div class="card frog"><h3>🐸 Bugungi qurbaqa${x.d[i]===2?' — yeyildi! 🎉':''}</h3><div class="task" style="border:0;padding-top:0">
@@ -558,10 +560,10 @@ function rStats(){
       <span class="sp sm">${R&&R.saved?esc(R.next?'🎯 '+R.next:(R.ok||'Yozilgan')):'<span class="mut">Yozilmagan — bosing</span>'}</span><b style="color:${col(x.pct)}">${x.pct==null?'—':Math.round(x.pct*100)+'%'}</b></div>`}).join(''):'<div class="mut sm">Hali hafta o\'tmagan.</div>'}</div>`;
   h+=`<div class="card"><h3>🏁 13-hafta: sikl xulosasi</h3><div class="mut sm">${C.review?esc(C.review):'12 hafta tugagach: natijani baholang, yutuqlarni nishonlang, keyingi 12 haftaning maqsadlarini yozing. Yangi sikl xulosa haftasidan keyin avtomatik boshlanadi, taktikalar ko\'chib o\'tadi.'}</div>
     <div class="row" style="margin-top:8px"><button class="b" onclick="cycleReview(${c})">${C.review?'Tahrirlash':'Xulosa yozish'}</button></div></div>`;
-  const fs=frogStats(30),gd=Object.keys(S.D).filter(k=>k>=dayKey(-30)&&k<=dayKey(0)&&S.D[k].goals).length;
+  const fs=frogStats(30),gd=Object.keys(S.D).filter(k=>k>=dayKey(-30)&&k<=dayKey(0)&&(S.D[k].goals||S.D[k].gRead)).length;
   h+=`<div class="card"><h3>🐸 Brayan Treysi odatlari (30 kun)</h3>
     <div class="row sm" style="margin:6px 0"><span class="sp">Qurbaqa yeyilgan kunlar</span><b>${fs.ok} / ${fs.set}</b></div>
-    <div class="row sm" style="margin:6px 0"><span class="sp">Maqsadlar yozilgan kunlar</span><b>${gd} / 30</b></div>
+    <div class="row sm" style="margin:6px 0"><span class="sp">Maqsadlar ko'rib chiqilgan kunlar</span><b>${gd} / 30</b></div>
     <div class="mut sm">Qurbaqa har kuni tanlanib, birinchi bo'lib bajarilsa — kun yutilgan hisoblanadi.</div></div>`;
   h+=statsDetail();
   $('#app').innerHTML=h;
@@ -885,6 +887,23 @@ function rIdealStats(seg){
   $('#app').innerHTML=x;
 }
 
+/* ====== 12 HAFTALIK KUNLIK KO'RIB CHIQISH ====== */
+function goalLine(){const c=cyc(Math.max(0,weekIdx(todayD()))).c,G=(S.C[c]||{}).goals||{};const a=Object.values(G).filter(g=>g&&g.aim).map(g=>g.aim);return a.length?a.join(' · '):'12 haftalik maqsadlar hali yozilmagan'}
+function reviewHTML(){
+  const t=todayD(),key=fmt(t),w=weekIdx(t),{c,k}=cyc(Math.max(0,w)),G=(S.C[c]||{}).goals||{},wk=ensureWeek(Math.max(0,w)),o=S.D[key]||{},ts=tasksOn(key);
+  const focus=S.R[w-1]&&S.R[w-1].next,fr=o.frog&&ts.find(z=>z.x.id===o.frog),ws=weekStat(w,dayIdx(t));
+  let h=S.V.three?`<div class="tip"><span class="mut">3 yillik orzu:</span> ${esc(S.V.three)}</div>`:'';
+  const gl=wk.goals.map(g=>{const x=G[g.n]||{};if(!x.aim)return'';const p=x.target?Math.max(0,Math.min(1,(x.cur||0)/x.target)):null;
+    return`<div class="tip"><div class="row"><span class="dot" style="background:${g.c}"></span><b class="sp">${esc(x.aim)}</b></div>${p!=null?`<div class="row sm" style="margin-top:5px"><div class="sp bar"><i style="width:${p*100}%;background:${g.c}"></i></div><span>${x.cur??0}/${x.target} ${esc(x.unit||'')}</span></div>`:''}</div>`}).join('');
+  h+=gl||`<div class="tip mut">12 haftalik maqsadlar hali yozilmagan. «12 hafta» bo'limida har yo'nalish uchun bitta o'lchanadigan maqsad yozing.</div>`;
+  h+=`<div class="tip">📅 ${k<12?(k+1)+'/12-hafta':'Xulosa haftasi'} · hafta bahosi: <b>${ws.pct==null?'—':Math.round(ws.pct*100)+'%'}</b> (maqsad 85%)</div>`;
+  if(focus)h+=`<div class="tip">🎯 Hafta fokusi: <b>${esc(focus)}</b></div>`;
+  h+=`<div class="tip">${fr?`🐸 Birinchi ish: <b>${esc(fr.x.n)}</b>`:'🐸 Qurbaqa hali tanlanmagan'} · bugun ${ts.length} ta taktika</div>`;
+  return h}
+function reviewGoals(){const key=dayKey(0);modal(`<h3>🎯 Kunlik ko'rib chiqish</h3><div class="mut sm" style="margin-bottom:6px">«12 haftalik yil»: har ertalab maqsad va rejaga qisqa nazar — kun shu yo'nalishda o'tadi.</div>${reviewHTML()}
+  <div class="row" style="margin-top:14px"><button class="b" onclick="this.closest('.modal').remove();go('stats')">Maqsadlarni tahrirlash</button><span class="sp"></span><button class="b pri" id="ok">Ko'rib chiqdim ✓</button></div>`,(box,close)=>{
+  box.querySelector('#ok').onclick=()=>{const b=snap();D(key).gRead=true;save();close();render();checkWins(b);toast('🎯 Kun yo\'nalishi aniq — oldinga!')}})}
+
 /* ====== ILOVA O'ZI SO'RAYDI: savol-javob oqimlari ====== */
 function AS(){return S.AS||(S.AS={...AS_DEF})}
 function wizard(title,steps,onEnd){
@@ -904,6 +923,7 @@ function wizard(title,steps,onEnd){
       body=`<div class="wopts">${st.opts.map((o,j)=>`<button data-m="${j}" class="ck2 ${sel.has(o.v)?'on':''}"><span class="wi">${sel.has(o.v)?'✅':'⬜'}</span><span>${esc(o.l)}</span></button>`).join('')}</div>
       <button class="b pri" id="wok" style="margin-top:14px;padding:14px">Davom ›</button>`}
     else if(st.type==='text')body=`<textarea id="wtx" style="min-height:150px;font-size:15px" placeholder="${esc(st.ph||'')}">${esc(val||'')}</textarea><button class="b pri" id="wok" style="margin-top:12px;padding:14px">Davom ›</button>`;
+    else if(st.type==='view')body=`<div class="card" style="text-align:left">${st.html()}</div><button class="b pri" id="wok" style="margin-top:12px;padding:14px">${st.btn||'Davom ›'}</button>`;
     else if(st.type==='end')body=`<div class="big">${st.ic||'🌟'}</div><div style="text-align:center;font-size:16px;line-height:1.5">${st.html()}</div><button class="b pri" id="wok" style="margin-top:22px;padding:14px">${st.btn||'Tayyor'}</button>`;
     ov.innerHTML=`<div class="wt"><span>${esc(title)}</span><span class="sp"></span><span>${Math.min(i+1,steps.length)} / ${steps.length}</span><button class="mini" id="wx" aria-label="Yopish">✕</button></div>
       <div class="wp"><i style="width:${(i+1)/steps.length*100}%"></i></div>
@@ -920,6 +940,7 @@ function wizard(title,steps,onEnd){
       q('#wok').onclick=()=>{st.set(sel);after()}}
     if(st.type==='text')q('#wok').onclick=()=>{st.set(q('#wtx').value.trim());after()};
     if(st.type==='end')q('#wok').onclick=()=>finish();
+    if(st.type==='view')q('#wok').onclick=()=>{st.set&&st.set();after()};
   }
   draw();
 }
@@ -934,7 +955,8 @@ function startMorning(){
     {q:'Uyqu qanday bo\'ldi?',sub:()=>{const v=sleepHours(h);return v==null?'':`${v.toFixed(1)} soat uxlabsiz.`},type:'chips',cols:5,opts:SCALE5(['😫','😕','😐','🙂','😴']),get:()=>h.sq,set:v=>h.sq=v},
     {q:'Hozir energiyangiz qanday?',type:'chips',cols:5,opts:SCALE5(['🪫','😮‍💨','🙂','💪','⚡']),get:()=>h.en,set:v=>h.en=v},
     {q:'🐸 Bugungi qurbaqa qaysi?',sub:'Eng qiyin va eng muhim ish. Kunni shundan boshlaysiz.',type:'chips',when:()=>ts.length,opts:ts.map(z=>({v:z.x.id,ic:z.x.pr?z.x.pr:'•',l:z.x.n})),get:()=>o.frog,set:v=>o.frog=v},
-    {q:'✍️ Bugungi maqsadlaringiz',sub:'Brayan Treysi: har kuni qaytadan yozing — «Men…» bilan, hozirgi zamonda.',type:'text',ph:'1. Men …\n2. Men …\n3. Men …',get:()=>o.goals||'',set:v=>{if(v)o.goals=v}},
+    AS().goal==='write'?{q:'✍️ Bugungi maqsadlaringiz',sub:'Brayan Treysi: har kuni qaytadan yozing — «Men…» bilan, hozirgi zamonda.',type:'text',ph:'1. Men …\n2. Men …\n3. Men …',get:()=>o.goals||'',set:v=>{if(v)o.goals=v}}
+      :{q:'🎯 Bugungi yo\'nalish',sub:'12 haftalik maqsadlaringiz va bugungi reja. Bir nazar tashlang.',type:'view',html:reviewHTML,btn:'Ko\'rib chiqdim ✓',set:()=>{o.gRead=true}},
     listStep(key,'am','☀️ Ertalabki tartibdan nimalar bajarildi?','Bajarilganini belgilang. Qolganini hozir qilsa ham bo\'ladi.'),
     listStep(key,'look','👔 Tashqi ko\'rinish tayyormi?'),
     ...AREAS.map(([k,ic,l],j)=>({q:`${ic} ${l}`,sub:j?'1–10, birinchi fikringiz to\'g\'ri':'Yangi oy — hayot g\'ildiragi. Bu sohani hozir 1–10 qanday baholaysiz?',type:'chips',cols:5,when:()=>!S.I.rate[mon]&&+key.slice(8)<=7,
@@ -998,6 +1020,7 @@ function rSet(){
   h+=`<div class="card"><h3>🔔 Ilova o'zi so'rasin</h3>
     <label style="display:flex;align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" style="width:auto" ${AS().auto?'checked':''} onchange="AS().auto=this.checked;save()"> Ilovani ochganda savollarni o'zi boshlasin (ertalab va 19:00 dan keyin, kuniga bir marta)</label>
     <label style="display:flex;align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" style="width:auto" ${AS().notify?'checked':''} onchange="AS().notify=this.checked;save();scheduleDaily()"> Bildirishnoma yuborsin (APK'da)</label>
+    <label>Kunlik maqsadlar</label><select onchange="AS().goal=this.value;save();toast('Saqlandi')"><option value="read" ${AS().goal!=='write'?'selected':''}>12 hafta usuli: har kuni ko'rib chiqish (tavsiya)</option><option value="write" ${AS().goal==='write'?'selected':''}>Treysi usuli: har kuni qaytadan yozish</option></select>
     <div class="row"><div class="sp"><label>Ertalab</label><input type="time" value="${AS().am}" onchange="AS().am=this.value||'07:00';save();scheduleDaily()"></div><div class="sp"><label>Kechqurun</label><input type="time" value="${AS().pm}" onchange="AS().pm=this.value||'21:00';save();scheduleDaily()"></div></div>
     <div class="row" style="margin-top:10px;gap:8px"><button class="b sp" onclick="startMorning()">☀️ Ertalabki savollar</button><button class="b sp" onclick="startEvening()">🌙 Kechki savollar</button></div></div>`;
   h+=`<div class="card"><h3>Zaxira nusxa (eksport)</h3><div class="mut sm">Telefon almashtirganda yoki ilovani o'chirib-qo'yganda ma'lumot yo'qolmasligi uchun haftada bir nusxa oling.</div>
