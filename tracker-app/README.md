@@ -37,3 +37,10 @@ npm run apk     # android/app/build/outputs/apk/debug/app-debug.apk
 - Ranglar: to'q fon, energiya uchun oltin-to'q sariq gradient, bajarilgan ishlar uchun yashil, ogohlantirish uchun marjon rang.
 - Pastki menyu suzuvchi panel, ikonkalar SVG chizilgan, faol bo'lim gradient bilan ajratiladi.
 - Ilova ikonkasi va splash ekrani shu uslubda: gradient halqa, uchida uchqun, ichida yashil belgi. Ularni `node icon-src.js` qayta chizadi.
+
+## Yo'nalishlarni boshqarish
+
+«Hafta» bo'limida «✎ Reja» ni bosing:
+- yo'nalish nomini bossangiz — nomi, rangi, tartibi (↑/↓) va o'chirish;
+- pastdagi «＋ Yangi yo'nalish» — yangi soha qo'shish.
+O'zgarish shu va keyingi haftalarga qo'llanadi, o'tgan haftalar tarixi saqlanadi. Nom o'zgarsa, 12 haftalik maqsad ham yangi nomga ko'chadi.
