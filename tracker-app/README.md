@@ -44,3 +44,10 @@ npm run apk     # android/app/build/outputs/apk/debug/app-debug.apk
 - yo'nalish nomini bossangiz — nomi, rangi, tartibi (↑/↓) va o'chirish;
 - pastdagi «＋ Yangi yo'nalish» — yangi soha qo'shish.
 O'zgarish shu va keyingi haftalarga qo'llanadi, o'tgan haftalar tarixi saqlanadi. Nom o'zgarsa, 12 haftalik maqsad ham yangi nomga ko'chadi.
+
+## Pomidor va maqsadlar
+
+- Har bir taktikaga «Kuniga necha pomidor» berish mumkin («Hafta» → «✎ Reja» → taktika nomi). Berilmasa, nomidagi son («6 помидора») olinadi.
+- Pomidor ekranida taktika yo'nalishlar bo'yicha guruhlab tanlanadi; har pomidor shu taktikaga va yo'nalishga yoziladi, kunlik son bajarilsa taktika o'zi belgilanadi.
+- «Bu hafta maqsadlar bo'yicha» kartasi: har yo'nalishda bajarilgan / rejadagi pomidorlar va jami soat.
+- «12 hafta» bo'limida har maqsad ostida shu siklda unga sarflangan pomidorlar va soat ko'rinadi.

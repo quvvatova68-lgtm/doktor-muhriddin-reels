@@ -241,7 +241,7 @@ function normalize(x){
       if(by.has(k)){const a=by.get(k);const p=fix7(t.p),d=fix7(t.d);
         for(let i=0;i<7;i++){a.p[i]=Math.max(a.p[i],p[i]);a.d[i]=Math.max(a.d[i],d[i])}merged++;continue}
       if(!ids[key])ids[key]=t.id||uid('t');
-      by.set(k,{id:ids[key],n:String(t.n).trim(),p:fix7(t.p),d:fix7(t.d),pr:/^[A-E]$/.test(t.pr)?t.pr:''});
+      by.set(k,{id:ids[key],n:String(t.n).trim(),p:fix7(t.p),d:fix7(t.d),pr:/^[A-E]$/.test(t.pr)?t.pr:'',pm:Math.max(0,Math.min(20,Math.round(+t.pm||0)))});
     }
     return {n:g.n,c:g.c||'#7fb4e8',ts:[...by.values()]};
   })}));
@@ -265,7 +265,7 @@ let S=load();
 function ensureWeek(w){
   while(S.W.length<=w){
     const last=S.W[S.W.length-1]||blank().W[0];
-    S.W.push({goals:last.goals.map(g=>({n:g.n,c:g.c,ts:g.ts.map(t=>({id:t.id,n:t.n,p:[...t.p],d:[0,0,0,0,0,0,0],pr:t.pr||''}))}))});
+    S.W.push({goals:last.goals.map(g=>({n:g.n,c:g.c,ts:g.ts.map(t=>({id:t.id,n:t.n,p:[...t.p],d:[0,0,0,0,0,0,0],pr:t.pr||'',pm:t.pm||0}))}))});
   }
   return S.W[w];
 }
@@ -475,7 +475,7 @@ function rToday(){
     body+=`<div class="card"><h3><span class="dot" style="background:${g.c}"></span>${esc(g.n)}</h3>`;
     for(const {x,ti} of list)
       body+=`<div class="task" style="${x.pr==='E'?'opacity:.55':''}"><button class="st s${x.d[i]}" onclick="cycle(${w},${gi},${ti},${i})">${x.d[i]===2?'✓':''}</button>
-        <div class="sp">${esc(x.n)}<div class="mut sm">${pomoTarget(x.n)?'🍅 '+pomoCount(key,x.id)+' / '+pomoTarget(x.n)+' · ':''}${x.d[i]===2?'Bajarildi':x.d[i]===1?'Qisman':'Bosing: qisman → to\'liq'}${x.pr==='E'?' · E: olib tashlashni o\'ylang':x.pr==='D'?' · D: topshirsa bo\'ladimi?':''}</div></div>
+        <div class="sp">${esc(x.n)}<div class="mut sm">${tgt(x)?'🍅 '+pomoCount(key,x.id)+' / '+tgt(x)+' · ':''}${x.d[i]===2?'Bajarildi':x.d[i]===1?'Qisman':'Bosing: qisman → to\'liq'}${x.pr==='E'?' · E: olib tashlashni o\'ylang':x.pr==='D'?' · D: topshirsa bo\'ladimi?':''}</div></div>
         <button class="mini pr pr${x.pr}" title="ABCDE" onclick="cyclePr('${x.id}')">${x.pr||'–'}</button>
         <button class="mini ${o.frog===x.id?'on':''}" title="Qurbaqa" onclick="setFrog('${key}','${x.id}')">🐸</button>
         <button class="mini" title="Pomidor" onclick="startPomoFor('${x.id}')">🍅</button></div>`;
@@ -533,6 +533,7 @@ function propagate(w,id,fn){for(let j=w+1;j<S.W.length;j++)for(const g of S.W[j]
 function taskForm(t,goals,gi){
   return `<label>Maqsad</label><select id="fg">${goals.map((g,i)=>`<option value="${i}" ${i===gi?'selected':''}>${esc(g.n)}</option>`).join('')}</select>
   <label>Nomi</label><input id="fn" value="${esc(t?t.n:'')}" placeholder="Masalan: 1 soat ortopediya">
+  <label>Kuniga necha pomidor 🍅 <span class="mut">(0 — pomidorsiz)</span></label><input id="fp" type="number" inputmode="numeric" min="0" max="20" value="${t?tgt(t):0}">
   <label>Qaysi kunlari</label><div class="days">${DAYS.map((d,i)=>`<label class="${!t||t.p[i]?'on':''}"><input type="checkbox" ${!t||t.p[i]?'checked':''}>${d}</label>`).join('')}</div>`;
 }
 function bindDays(box){box.querySelectorAll('.days label').forEach(l=>l.addEventListener('click',e=>{e.preventDefault();const c=l.querySelector('input');c.checked=!c.checked;l.classList.toggle('on',c.checked)}))}
@@ -543,12 +544,12 @@ function addTask(){
   modal(`<h3>Yangi taktika</h3><div class="mut sm">Taktika — 12 haftalik maqsadga olib boradigan, haftada bajariladigan aniq ish («1 soat ortopediya»).</div>${taskForm(null,wk.goals,0)}<div class="row" style="margin-top:14px"><button class="b" id="cx">Bekor</button><span class="sp"></span><button class="b pri" id="ok">Qo'shish</button></div>`,(box,close)=>{
     bindDays(box);box.querySelector('#cx').onclick=close;
     box.querySelector('#ok').onclick=()=>{
-      const n=box.querySelector('#fn').value.trim(),gi=+box.querySelector('#fg').value,p=readDays(box);
+      const n=box.querySelector('#fn').value.trim(),gi=+box.querySelector('#fg').value,p=readDays(box),pm=Math.max(0,Math.min(20,Math.round(+box.querySelector('#fp').value||0)));
       if(!n)return toast('Nom kiriting');
       const g=wk.goals[gi];
       if(g.ts.some(x=>norm(x.n)===norm(n)))return toast('Bu nomli vazifa allaqachon bor');
       const id=uid('t');
-      for(let j=w;j<S.W.length;j++){const gg=S.W[j].goals.find(x=>x.n===g.n);if(gg)gg.ts.push({id,n,p:[...p],d:[0,0,0,0,0,0,0]})}
+      for(let j=w;j<S.W.length;j++){const gg=S.W[j].goals.find(x=>x.n===g.n);if(gg)gg.ts.push({id,n,p:[...p],d:[0,0,0,0,0,0,0],pr:'',pm})}
       save();close();render();toast('Qo\'shildi');
     }});
 }
@@ -558,8 +559,8 @@ function editTask(w,gi,k){
    <div class="mut sm" style="margin-top:8px">O'zgarishlar shu va keyingi haftalarga qo'llanadi. O'tgan haftalar tarixi saqlanadi.</div>
    <div class="row" style="margin-top:14px"><button class="b dng" id="del">O'chirish</button><span class="sp"></span><button class="b" id="cx">Bekor</button><button class="b pri" id="ok">Saqlash</button></div>`,(box,close)=>{
     bindDays(box);box.querySelector('#fg').disabled=true;box.querySelector('#cx').onclick=close;
-    box.querySelector('#ok').onclick=()=>{const n=box.querySelector('#fn').value.trim(),p=readDays(box);if(!n)return toast('Nom kiriting');
-      for(let j=w;j<S.W.length;j++)for(const gg of S.W[j].goals)for(const x of gg.ts)if(x.id===t.id){x.n=n;if(j===w||x.d.every(v=>!v))x.p=[...p]}
+    box.querySelector('#ok').onclick=()=>{const n=box.querySelector('#fn').value.trim(),p=readDays(box),pm=Math.max(0,Math.min(20,Math.round(+box.querySelector('#fp').value||0)));if(!n)return toast('Nom kiriting');
+      for(let j=w;j<S.W.length;j++)for(const gg of S.W[j].goals)for(const x of gg.ts)if(x.id===t.id){x.n=n;x.pm=pm;if(j===w||x.d.every(v=>!v))x.p=[...p]}
       save();close();render()};
     box.querySelector('#del').onclick=async()=>{close();if(!await ask('«'+t.n+'» shu va keyingi haftalardan o\'chirilsinmi?',"O'chirish",true))return;
       for(let j=w;j<S.W.length;j++)for(const gg of S.W[j].goals)gg.ts=gg.ts.filter(x=>x.id!==t.id);
@@ -621,7 +622,7 @@ function rStats(){
   h+=`<div class="card"><h3>🎯 12 haftalik maqsadlar</h3>${wk.goals.map((g,gi)=>{const G=C.goals[g.n]||{};const p=G.target?Math.max(0,Math.min(1,(G.cur||0)/G.target)):null;
       return`<div class="task" style="display:block;cursor:pointer" onclick="goalForm(${c},${gi})"><div class="row"><span class="dot" style="background:${g.c}"></span><b class="sp">${esc(g.n)}</b><span class="pill">${g.ts.length} taktika</span></div>
         <div class="sm" style="margin:4px 0 0 20px">${G.aim?esc(G.aim):'<span class="mut">Maqsad yozilmagan — bosing</span>'}</div>
-        ${p!=null?`<div class="row sm" style="margin:6px 0 0 20px"><div class="sp bar"><i style="width:${p*100}%;background:${g.c}"></i></div><span>${G.cur??0} / ${G.target} ${esc(G.unit||'')}</span></div>`:''}</div>`}).join('')}
+        ${p!=null?`<div class="row sm" style="margin:6px 0 0 20px"><div class="sp bar"><i style="width:${p*100}%;background:${g.c}"></i></div><span>${G.cur??0} / ${G.target} ${esc(G.unit||'')}</span></div>`:''}${(()=>{const n=pomoCycleGoal(c,g.n);return n?`<div class="mut sm" style="margin:4px 0 0 20px">🍅 ${n} pomidor shu siklda ≈ ${Math.round(n*S.PS.work/60*10)/10} soat</div>`:''})()}</div>`}).join('')}
     <div class="mut sm" style="margin-top:8px">Natija (lag) — 12 hafta oxirida o'lchanadigan son. Taktikalar (lead) — har hafta qilinadigan ishlar, ular «Hafta» bo'limida.${wk.goals.length>3?' Kitob bir siklga 1–3 ta maqsadni tavsiya qiladi.':''}</div></div>`;
   h+=`<div class="card"><h3>📊 Haftalik bajarilish bahosi</h3><div style="position:relative"><div class="chart">${sc.map(x=>`<div style="height:${x.pct==null?2:Math.max(2,x.pct*100)}%;background:${x.pct==null?'#ffffff14':col(x.pct)};${x.w===cw?'outline:2px solid #f2f4f8;outline-offset:1px':''}"><span>${x.pct==null?'':Math.round(x.pct*100)}</span></div>`).join('')}</div>
      <div style="position:absolute;left:0;right:0;bottom:${Math.round(106*.85)}px;border-top:1px dashed #e9ecf2;opacity:.45"></div></div>
@@ -764,10 +765,18 @@ function txMenu(id){const x=S.F.tx.find(t=>t.id===id);if(!x)return;
 /* ====== POMIDOR ====== */
 /* Vazifa nomidagi son: "6 помидора турецкий" → 6; "1 pomidor ..." → 1 */
 function pomoTarget(n){const m=String(n).match(/(\d+)\s*(помидор|pomidor|pomodoro|🍅)/i);return m?+m[1]:0}
+/* Taktikaning kunlik pomidor maqsadi: avval qo'lda belgilangani, bo'lmasa nomidagi son («6 помидора») */
+function tgt(x){return (x&&x.pm)||pomoTarget(x&&x.n)}
+/* Hafta bo'yicha yo'nalishlar kesimida pomidorlar: bajarilgan va rejadagi */
+function pomoWeek(w){const wk=S.W[w];if(!wk)return[];const m=weekDate(w,0);
+  return wk.goals.map(g=>{let done=0,plan=0;const rows=g.ts.map(x=>{let d=0,pl=0;for(let i=0;i<7;i++){const dt=new Date(m);dt.setDate(dt.getDate()+i);d+=pomoCount(fmt(dt),x.id);if(x.p[i])pl+=tgt(x)}done+=d;plan+=pl;return{x,d,pl}});return{g,done,plan,rows}})}
+/* 12 haftalik sikl bo'yicha bitta yo'nalishga sarflangan pomidorlar */
+function pomoCycleGoal(c,name){let n=0;const cw=weekIdx(todayD());for(let w=c*CYC;w<c*CYC+12&&w<=cw&&w<S.W.length;w++){const g=S.W[w].goals.find(x=>x.n===name);if(!g)continue;const m=weekDate(w,0);
+  for(let i=0;i<7;i++){const dt=new Date(m);dt.setDate(dt.getDate()+i);const o=S.P[fmt(dt)];if(o)for(const x of g.ts)n+=o[x.id]||0}}return n}
 function pomoCount(date,id){return (S.P[date]&&S.P[date][id])||0}
 function todayTasks(){const t=todayD(),w=weekIdx(t),i=dayIdx(t);if(w<0)return[];const wk=ensureWeek(w);const r=[];
-  for(const g of wk.goals)for(const x of g.ts)if(x.p[i]||pomoTarget(x.n))r.push({g,x,planned:!!x.p[i]});
-  return r.sort((a,b)=>(b.planned-a.planned)||(!!pomoTarget(b.x.n)-!!pomoTarget(a.x.n)))}
+  for(const g of wk.goals)for(const x of g.ts)if(x.p[i]||tgt(x))r.push({g,x,planned:!!x.p[i]});
+  return r.sort((a,b)=>(b.planned-a.planned)||(!!tgt(b.x)-!!tgt(a.x)))}
 function findTask(id){const t=todayD(),w=weekIdx(t);if(w<0)return null;const wk=ensureWeek(w);for(const g of wk.goals)for(const x of g.ts)if(x.id===id)return x;return null}
 function pomoDur(mode){return (mode==='work'?S.PS.work:mode==='long'?S.PS.long:S.PS.brk)*60000}
 function T(){if(!S.T)S.T={mode:'work',end:null,remain:pomoDur('work'),task:null,cycle:0};return S.T}
@@ -797,7 +806,7 @@ function pomoFinish(){
     t.cycle++;
     const day=fmt(todayD());
     if(t.task){S.P[day]=S.P[day]||{};S.P[day][t.task]=(S.P[day][t.task]||0)+1;
-      const x=findTask(t.task);if(x){const i=dayIdx(todayD()),tg=pomoTarget(x.n)||1,c=S.P[day][t.task];
+      const x=findTask(t.task);if(x){const i=dayIdx(todayD()),tg=tgt(x)||1,c=S.P[day][t.task];
         const nv=c>=tg?2:1;if(nv>x.d[i])x.d[i]=nv;
         toast(c>=tg?'✓ «'+x.n+'» bajarildi!':'🍅 '+c+' / '+tg)}}
     else{S.P[day]=S.P[day]||{};S.P[day]._free=(S.P[day]._free||0)+1}
@@ -814,21 +823,28 @@ function rPomo(){
   const t=T(),day=fmt(todayD());
   setHead('Pomidor',t.mode==='work'?'Diqqat bilan ishlash':t.mode==='long'?'Uzun tanaffus':'Qisqa tanaffus');
   const tasks=todayTasks(),cur=t.task&&findTask(t.task);
-  const tg=cur?pomoTarget(cur.n)||1:0,cnt=cur?pomoCount(day,cur.id):0;
+  const tg=cur?tgt(cur)||1:0,cnt=cur?pomoCount(day,cur.id):0;
   const allToday=Object.entries(S.P[day]||{}).reduce((a,[k,v])=>a+v,0);
   let h=`<div class="card"><div class="seg">${[['work','🍅 Ish'],['break','☕ Tanaffus'],['long','🛋 Uzun']].map(([m,l])=>`<button class="${t.mode===m?'on':''}" onclick="pomoReset('${m}')">${l}</button>`).join('')}</div>
     <div class="timer" id="tm"></div><div class="bar"><i id="tmr" style="background:${t.mode==='work'?'var(--bad)':'var(--ok)'}"></i></div>
     <div class="row" style="margin-top:14px;justify-content:center;gap:12px">
       ${t.end?`<button class="b" style="min-width:120px" onclick="pomoPause()">⏸ Pauza</button>`:`<button class="b pri" style="min-width:120px" onclick="pomoStart()">▶ ${t.remain<pomoDur(t.mode)?'Davom':'Boshlash'}</button>`}
       <button class="b" onclick="pomoReset()">↺</button><button class="b" title="O'tkazib yuborish" onclick="ask('Shu bosqich hozir tugatilsinmi?').then(y=>y&&pomoFinish())">⏭</button></div></div>`;
-  h+=`<div class="card"><h3>Vazifa</h3><select onchange="T().task=this.value||null;save();render()"><option value="">— Vazifasiz —</option>
-    ${tasks.map(({g,x,planned})=>`<option value="${x.id}" ${t.task===x.id?'selected':''}>${pomoTarget(x.n)?'🍅 ':''}${esc(x.n)}${planned?'':' (bugun rejada emas)'}</option>`).join('')}</select>
-    ${cur?`<div class="tomato">${Array.from({length:Math.max(tg,cnt)},(_,k)=>`<span class="${k<cnt?'f':''}">🍅</span>`).join('')}</div>
-      <div class="mut sm" style="text-align:center">${cnt} / ${tg} pomidor${cnt>=tg?' — vazifa bajarildi ✓':' · tugagach vazifa avtomatik belgilanadi'}</div>`:
-      '<div class="mut sm" style="margin-top:6px">Nomida son bo\'lgan vazifalar («6 помидора турецкий язык») maqsad sifatida o\'qiladi.</div>'}</div>`;
-  const list=tasks.filter(({x})=>pomoTarget(x.n));
-  if(list.length)h+=`<div class="card"><h3>Bugungi pomidorlar <span class="sp"></span><span class="pill">jami ${allToday}</span></h3>${list.map(({x})=>{const c=pomoCount(day,x.id),g=pomoTarget(x.n);
-    return`<div class="row sm" style="margin:7px 0"><span class="sp">${esc(x.n)}</span><div class="bar" style="width:80px"><i style="width:${Math.min(100,c/g*100)}%;background:var(--bad)"></i></div><span style="width:36px;text-align:right">${c}/${g}</span><button class="b sm" onclick="startPomoFor('${x.id}')">▶</button></div>`}).join('')}</div>`;
+  const groups=[];for(const it of tasks){let gr=groups.find(z=>z.g===it.g);if(!gr)groups.push(gr={g:it.g,items:[]});gr.items.push(it)}
+  h+=`<div class="card"><h3>Qaysi maqsad uchun?</h3><select onchange="T().task=this.value||null;save();render()"><option value="">— Maqsadsiz (hech qayerga yozilmaydi) —</option>
+    ${groups.map(gr=>`<optgroup label="${esc(gr.g.n)}">${gr.items.map(({x,planned})=>`<option value="${x.id}" ${t.task===x.id?'selected':''}>${tgt(x)?'🍅 ':''}${esc(x.n)}${planned?'':' (bugun rejada emas)'}</option>`).join('')}</optgroup>`).join('')}</select>
+    ${cur?`<div class="row sm" style="margin-top:10px"><span class="dot" style="background:${(groups.find(z=>z.items.some(i=>i.x.id===cur.id))||{g:{c:'#888'}}).g.c}"></span><span class="mut">${esc((groups.find(z=>z.items.some(i=>i.x.id===cur.id))||{g:{n:''}}).g.n)}</span></div>
+      <div class="tomato">${Array.from({length:Math.max(tg,cnt)},(_,k)=>`<span class="${k<cnt?'f':''}">🍅</span>`).join('')}</div>
+      <div class="mut sm" style="text-align:center">${cnt} / ${tg} pomidor${cnt>=tg?' — bugungi reja bajarildi ✓':' · tugagach taktika avtomatik belgilanadi'}</div>`:
+      `<div class="mut sm" style="margin-top:8px">Har bir pomidor tanlangan taktikaga va uning yo'nalishiga yoziladi. Taktikaga kunlik pomidor sonini «Hafta» → «✎ Reja» → taktika nomi orqali bering.</div>`}</div>`;
+  const list=tasks.filter(({x,planned})=>planned&&tgt(x));
+  if(list.length)h+=`<div class="card"><h3>Bugungi pomidorlar <span class="sp"></span><span class="pill">jami ${allToday}</span></h3>${list.map(({g,x})=>{const c=pomoCount(day,x.id),gg=tgt(x);
+    return`<div class="row sm" style="margin:8px 0"><span class="dot" style="background:${g.c}"></span><span class="sp">${esc(x.n)}</span><div class="bar" style="width:70px"><i style="width:${Math.min(100,c/gg*100)}%;background:${g.c}"></i></div><span style="width:34px;text-align:right">${c}/${gg}</span><button class="b sm" onclick="startPomoFor('${x.id}')">▶</button></div>`}).join('')}</div>`;
+  const cwk=weekIdx(todayD()),pw=cwk>=0?pomoWeek(cwk).filter(z=>z.plan||z.done):[];
+  if(pw.length){const free=(()=>{let f=0;const m=weekDate(cwk,0);for(let i=0;i<7;i++){const dt=new Date(m);dt.setDate(dt.getDate()+i);f+=(S.P[fmt(dt)]||{})._free||0}return f})();
+    h+=`<div class="card"><h3>🎯 Bu hafta maqsadlar bo'yicha</h3>${pw.map(({g,done,plan})=>`<div style="margin:9px 0"><div class="row sm"><span class="dot" style="background:${g.c}"></span><b class="sp">${esc(g.n)}</b><span>${done}${plan?' / '+plan:''} 🍅</span></div>
+      ${plan?`<div class="bar" style="margin-top:5px"><i style="width:${Math.min(100,done/plan*100)}%;background:${g.c}"></i></div>`:''}</div>`).join('')}
+      <div class="mut sm" style="margin-top:8px">≈ ${Math.round(pw.reduce((a,z)=>a+z.done,0)*S.PS.work/60*10)/10} soat maqsadlarga sarflandi${free?` · ${free} ta pomidor maqsadsiz`:''}.</div></div>`}
   const wkTot=(()=>{let s=0;const m=mondayOf(todayD());for(let k=0;k<7;k++){const d=new Date(m);d.setDate(d.getDate()+k);const o=S.P[fmt(d)];if(o)for(const v of Object.values(o))s+=v}return s})();
   h+=`<div class="card"><h3>Sozlamalar</h3><div class="row">
     ${[['work','Ish'],['brk','Tanaffus'],['long','Uzun']].map(([k,l])=>`<div class="sp"><label>${l}, daq</label><input type="number" inputmode="numeric" min="1" max="120" value="${S.PS[k]}" onchange="S.PS.${k}=Math.max(1,Math.min(120,+this.value||1));if(!T().end)T().remain=pomoDur(T().mode);save();render()"></div>`).join('')}
