@@ -1,8 +1,10 @@
 # Odat va Moliya — Android ilova
 
-Odatlar trekeri, pomidor (Pomodoro) taymeri va moliya hisobi. Ilova `www/index.html` faylida (oddiy HTML/JS), Android uchun Capacitor bilan o'ralgan.
+«12 недель в году» (Brayan Moran) usulidagi reja, Brayan Treysi odatlari, pomidor (Pomodoro) taymeri va moliya hisobi. Ilova `www/index.html` faylida (oddiy HTML/JS), Android uchun Capacitor bilan o'ralgan.
 
 ## Imkoniyatlar
+- **12 hafta** — sikl: 12 ish haftasi + 13-xulosa haftasi; orzu (uzoq muddat va 3 yil), har yo'nalish uchun 12 haftalik o'lchanadigan maqsad (lag), haftalik bajarilish bahosi 85% chegarasi bilan, haftalik xulosa (WAM) va vaqt bloklari (strategik, bufer, erkin), sikl xulosasi.
+- **Brayan Treysi** — «Qurbaqani yeng» (kunning eng qiyin ishi birinchi), ABCDE ustuvorlik, kunlik maqsadlarni har kuni yozish, ertangi kunni kechqurun rejalash.
 - **Bugun** — bugungi vazifalar, bir bosishda «qisman» / «bajarildi», har vazifadan pomidor boshlash.
 - **Hafta** — haftalik jadval, «Reja» rejimida kunlarni belgilash, vazifa qo'shish/tahrirlash/o'chirish (o'zgarish keyingi haftalarga ham o'tadi).
 - **Pomidor** — ish/tanaffus/uzun tanaffus, vaqtini sozlash; nomida son bor vazifalar («6 помидора турецкий язык») maqsad sifatida o'qiladi va pomidorlar tugaganda vazifa avtomatik belgilanadi. APK ichida ilova yopiq bo'lsa ham vaqt tugaganda bildirishnoma keladi.
