@@ -1,0 +1,12 @@
+node_modules/
+out/
+chk/
+*.mp4
+*.webm
+*.mov
+*.m4a
+*.wav
+*.mp3
+# Shaxsiy suratlar va ovoz yozuvlari (repozitoriy ochiq)
+public/doc_sticker*.png
+public/*.jpg
