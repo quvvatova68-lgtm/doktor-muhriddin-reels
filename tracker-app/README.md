@@ -5,6 +5,8 @@
 ## Imkoniyatlar
 - **12 hafta** — sikl: 12 ish haftasi + 13-xulosa haftasi; orzu (uzoq muddat va 3 yil), har yo'nalish uchun 12 haftalik o'lchanadigan maqsad (lag), haftalik bajarilish bahosi 85% chegarasi bilan, haftalik xulosa (WAM) va vaqt bloklari (strategik, bufer, erkin), sikl xulosasi.
 - **Brayan Treysi** — «Qurbaqani yeng» (kunning eng qiyin ishi birinchi), ABCDE ustuvorlik, kunlik maqsadlarni har kuni yozish, ertangi kunni kechqurun rejalash.
+- **Ideal men** — kunlik check-in: uyqu (yotish/turish, sifat), sport (JSST me'yori: 150 daq kardio + 2 kuch mashqi haftasiga), qadam, suv, energiya va kayfiyat, vazn; ertalabki/kechki tartib, tashqi ko'rinish va to'g'ri dam olish ro'yxatlari (tahrirlanadi); ideal versiya tavsifi, hayot g'ildiragi (7 soha, oylik baho), kiyinish qoidalari va kapsula garderob; tahlil (uyqu barqarorligi, uyqu va energiya bog'liqligi, sport haftalari, odatlar reytingi).
+- **Ruhlantirish** — har kuni yangi qisqa so'z va kechagi natijaga qarab yo'l-yo'riq, bajarilgan har ish «ovoz» va darajalar, kichik g'alabalarda bayram effekti (qurbaqa, 100% kun, 85% hafta, ideal kun 80%+), eslatmalar qisqa va yig'ilgan.
 - **Bugun** — bugungi vazifalar, bir bosishda «qisman» / «bajarildi», har vazifadan pomidor boshlash.
 - **Hafta** — haftalik jadval, «Reja» rejimida kunlarni belgilash, vazifa qo'shish/tahrirlash/o'chirish (o'zgarish keyingi haftalarga ham o'tadi).
 - **Pomidor** — ish/tanaffus/uzun tanaffus, vaqtini sozlash; nomida son bor vazifalar («6 помидора турецкий язык») maqsad sifatida o'qiladi va pomidorlar tugaganda vazifa avtomatik belgilanadi. APK ichida ilova yopiq bo'lsa ham vaqt tugaganda bildirishnoma keladi.
