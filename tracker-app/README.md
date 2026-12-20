@@ -63,3 +63,7 @@ Ilova har kuni belgilangan vaqtda (standart 21:00, Sozlamalarda «💸 Moliya»)
 ## Kun davomidagi eslatmalar
 
 Asosiy bildirishnomalardan tashqari kuniga 3 ta eslatma (standart 10:00, 14:00, 17:30; Sozlamalarda o'zgartiriladi yoki o'chiriladi). Matn holatga qarab tuziladi: ertalab — qurbaqa, tushda — bajarilgan ulush va keyingi pomidor, kechqurun — qolgan ishlar. Reja bajarilsa — bitta tabrik, qolganlari chiqmaydi. Ilova har yopilganda eslatmalar yangi holat bilan qayta qo'yiladi.
+
+## Faqat bugungi kun belgilanadi
+
+«Hafta» jadvalida bajarilganini faqat bugungi ustunda belgilash mumkin; o'tgan va kelgusi kunlar qulflangan (xira). Rejani («✎ Reja») istalgan kun uchun o'zgartirish mumkin. Kechagi kunni keyin to'ldirish taklifi ham olib tashlandi.

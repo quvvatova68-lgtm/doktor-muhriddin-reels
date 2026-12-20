@@ -79,6 +79,7 @@ button.b,.b{background:var(--card2);color:var(--tx);border:1px solid var(--line2
 .c.s1{background:var(--acc);border-color:var(--acc);color:#241b00}
 .c.s2{background:var(--gok);border-color:transparent;color:#062a19}
 .c.pl{background:var(--blue);border-color:var(--blue);color:#06182b}
+.c.lock{opacity:.5;cursor:default}.c.lock:active{transform:none}.c.now.p0,.c.now.np{border:2px solid var(--acc);opacity:1;border-style:solid}
 input,select,textarea{width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line2);border-radius:12px;padding:11px 12px;font-size:15px;font-family:inherit;outline:none;transition:border-color .15s}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 textarea{min-height:120px;font-size:13px}
@@ -519,11 +520,12 @@ function rWeek(){
         if(planMode){cls=t.p[i]?'pl':'np';txt=t.p[i]?'●':''}
         else if(!t.p[i]){cls=t.d[i]?'s'+t.d[i]:'np';txt=t.d[i]===2?'✓':t.d[i]?'½':''}
         else{cls=t.d[i]?'s'+t.d[i]:'p0'+(past?' past':'');txt=t.d[i]===2?'✓':t.d[i]?'½':''}
+        if(!planMode)cls+=(w===cw&&i===ti)?' now':' lock';
         h+=`<td><button class="c ${cls}" onclick="cell(${w},${gi},${k},${i})">${txt}</button></td>`}
       h+='</tr>'}
     h+='</table></div>';
   }
-  h+='<div class="mut sm" style="padding:0 4px">Katak: bo\'sh — reja; ½ — qisman; ✓ — bajarildi; qizil chegara — o\'tib ketgan, belgilanmagan.</div>';
+  h+='<div class="mut sm" style="padding:0 4px">Faqat bugungi ustun belgilanadi. Katak: bo\'sh — reja; ½ — qisman; ✓ — bajarildi; qizil chegara — o\'tib ketgan, belgilanmagan.</div>';
   if(planMode)h+=`<button class="b" style="width:100%;margin-bottom:12px;border-style:dashed" onclick="dirForm(${w},-1)">＋ Yangi yo'nalish</button>`;
   else if(!wk.goals.length)h+=`<div class="card mut">Hali yo'nalish yo'q. «✎ Reja» ni bosib, birinchi yo'nalishni qo'shing (masalan: Sog'liq, Ish, Til).</div>`;
   $('#app').innerHTML=h;
@@ -531,7 +533,8 @@ function rWeek(){
 function cell(w,gi,k,i){
   const t=S.W[w].goals[gi].ts[k];
   if(planMode){const v=t.p[i]?0:1;t.p[i]=v;propagate(w,t.id,x=>x.p[i]=v)}
-  else{const b=snap();t.d[i]=(t.d[i]+1)%3;save();render();checkWins(b);return}
+  else{const cw=weekIdx(todayD());if(w!==cw||i!==dayIdx(todayD()))return toast('Faqat bugungi kun belgilanadi');
+    const b=snap();t.d[i]=(t.d[i]+1)%3;save();render();checkWins(b);return}
   save();render();
 }
 /* Reja o'zgarishini keyingi (hali boshlanmagan) haftalarga ham yoyadi */
@@ -1098,7 +1101,7 @@ function startEvening(key){
 }
 function missedYesterday(){const y=dayKey(-1),o=S.D[y]||{};if(o.pmDone)return false;const ts=tasksOn(y);if(!ts.length)return false;const i=dayIdx(parseD(y));return ts.every(z=>!z.x.d[i])}
 function askCards(){const k=dayKey(0),o=S.D[k]||{},hr=new Date().getHours();let h='';
-  if(missedYesterday())h+=`<div class="card ask" onclick="startEvening(dayKey(-1))"><span style="font-size:26px">📅</span><div class="sp"><b>Kecha to'ldirilmagan</b><div class="mut sm">Ilova so'raydi, siz bosasiz — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
+  if(false)h+=`<div class="card ask" onclick="startEvening(dayKey(-1))"><span style="font-size:26px">📅</span><div class="sp"><b>Kecha to'ldirilmagan</b><div class="mut sm">Ilova so'raydi, siz bosasiz — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
   if(!o.amDone&&hr>=4&&hr<14)h+=`<div class="card ask" onclick="startMorning()"><span style="font-size:26px">☀️</span><div class="sp"><b>Ertalabki savollar</b><div class="mut sm">Uyqu, energiya, qurbaqa, maqsadlar — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
   if(!o.pmDone&&hr>=17)h+=`<div class="card ask" onclick="startEvening()"><span style="font-size:26px">🌙</span><div class="sp"><b>Kechki savollar</b><div class="mut sm">Kunni yakunlash va ertangi qurbaqa — 2 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
   if(!o.finDone&&finTime())h+=`<div class="card ask" onclick="startMoney()"><span style="font-size:26px">💸</span><div class="sp"><b>Bugungi xarajatlar</b><div class="mut sm">Pul qayerga ketdi? — 1 daqiqa</div></div><span class="b sm">Kiritish</span></div>`;
