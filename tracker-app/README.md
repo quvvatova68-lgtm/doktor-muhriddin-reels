@@ -59,3 +59,7 @@ O'zgarish shu va keyingi haftalarga qo'llanadi, o'tgan haftalar tarixi saqlanadi
 ## Moliya: har kuni 21:00 da
 
 Ilova har kuni belgilangan vaqtda (standart 21:00, Sozlamalarda «💸 Moliya») o'zi so'raydi: avval bugungi xarajatlar (summa → kategoriya → hisob → izoh, bir nechta qo'shish mumkin), keyin kirim, oxirida kun va oy yakuni. APK'da shu vaqtda bildirishnoma keladi; kechki savollar bilan vaqti bir xil bo'lsa, ikkalasi bitta «🌙 Kun yakuni» bildirishnomasiga birlashadi (avval kechki savollar, keyin moliya). «Bugun» va «Moliya» bo'limlarida ham kiritish tugmasi bor.
+
+## Kun davomidagi eslatmalar
+
+Asosiy bildirishnomalardan tashqari kuniga 3 ta eslatma (standart 10:00, 14:00, 17:30; Sozlamalarda o'zgartiriladi yoki o'chiriladi). Matn holatga qarab tuziladi: ertalab — qurbaqa, tushda — bajarilgan ulush va keyingi pomidor, kechqurun — qolgan ishlar. Reja bajarilsa — bitta tabrik, qolganlari chiqmaydi. Ilova har yopilganda eslatmalar yangi holat bilan qayta qo'yiladi.

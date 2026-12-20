@@ -180,7 +180,7 @@ const DEFAULT_CATS={out:[
  in:[{n:'Зарплата',ic:'💼'},{n:'Подработка',ic:'💵'},{n:'Помощь',ic:'🤝'},{n:'Прочее',ic:'➕'}]};
 
 /* Ideal men doimiylari (yuklashdan oldin kerak) */
-const AS_DEF={auto:true,am:'07:00',pm:'21:00',fin:'21:00',notify:true,goal:'read'};
+const AS_DEF={auto:true,am:'07:00',pm:'21:00',fin:'21:00',notify:true,goal:'read',rem:true,rt:['10:00','14:00','17:30']};
 const HS_DEF={sleep:8,bed:'23:00',water:8,cardio:150,strength:2,steps:8000};
 const LISTS={am:'☀️ Ertalabki tartib',pm:'🌙 Kechki tartib',look:'👔 Tashqi ko\'rinish',rest:'🌿 To\'g\'ri dam olish'};
 const LIST_DEF={
@@ -1143,8 +1143,25 @@ function startMoney(key){key=key||dayKey(0);const o=D(key);
        <br><br><span class="mut">Oy boshidan xarajat: ${money(mo)}</span><br><br><i>«Har kuni yozilgan pul — nazoratdagi pul.»</i>`},btn:'Yakunlash'}],
    ()=>{o.finDone=true;save()})}
 
+/* ====== KUN DAVOMIDAGI ESLATMALAR (3 ta) ======
+   Matn ilova yopilayotgan paytdagi holatdan tuziladi: qurbaqa, qolgan taktikalar, bajarilgan ulush.
+   Bugungi va keyingi 2 kunning eslatmalari bir martalik qilib qo'yiladi; ilova har ochilib-yopilganda yangilanadi. */
+function remText(key,slot){const ts=tasksOn(key),o=S.D[key]||{},left=ts.filter(z=>z.x.d[z.i]!==2),done=ts.reduce((a,z)=>a+score(z.x.d[z.i]),0);
+  const fr=o.frog&&ts.find(z=>z.x.id===o.frog),q=QUOTES[(dayHash(key)+slot)%QUOTES.length][0],nm=z=>z.x.n.length>40?z.x.n.slice(0,38)+'…':z.x.n;
+  if(ts.length&&!left.length)return['🏆 Bugungi reja bajarildi!','Siz bugun so\'zingizning ustidan chiqdingiz. Endi — to\'g\'ri dam olish.'];
+  if(slot===0){if(fr&&fr.x.d[fr.i]!==2)return['🐸 Qurbaqa kutyapti',`«${nm(fr)}» — hozir boshlang, qolgani oson bo'ladi.`];
+    return[ts.length?`🎯 Bugun ${ts.length} ta taktika`:'🎯 Kun yo\'nalishi',ts.length?`Eng muhimidan boshlang: «${nm(left[0])}». ${q}`:q]}
+  if(slot===1){const nx=left.find(z=>tgt(z.x))||left[0];
+    return[`⚡ Kun yarmi: ${done%1?done.toFixed(1):done} / ${ts.length}`,nx?`Bitta pomidor — 25 daqiqa: «${nm(nx)}».`:q]}
+  return[`🏁 Kun tugashiga oz qoldi`,left.length?`Qolgan ${left.length} ta: ${left.slice(0,2).map(z=>'«'+nm(z)+'»').join(', ')}. 85% yetadi — oxirgi turtki!`:q]}
+function remNotifs(){if(!AS().rem)return[];const out=[],now=Date.now(),rt=AS().rt||AS_DEF.rt;
+  for(let dd=0;dd<3;dd++){const key=dayKey(dd),d=parseD(key);
+    rt.forEach((t,slot)=>{if(!t)return;const[a,b]=t.split(':').map(Number);const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),a,b);if(+at<=now+30000)return;
+      const[title,body]=remText(key,slot);if(title.startsWith('🏆')){if(out.some(n=>n.title===title&&n.id>=21+dd*3&&n.id<24+dd*3))return}out.push({id:21+dd*3+slot,title,body,schedule:{at,allowWhileIdle:true},extra:{flow:'rem'}})})}
+  return out}
+
 /* APK: har kuni belgilangan vaqtda bildirishnoma (ilova yopiq bo'lsa ham) */
-async function scheduleDaily(){const ln=LN();if(!ln)return;try{await ln.cancel({notifications:[{id:11},{id:12},{id:13},{id:14}]});if(!AS().notify)return;
+async function scheduleDaily(){const ln=LN();if(!ln)return;try{await ln.cancel({notifications:[11,12,13,14,21,22,23,24,25,26,27,28,29].map(id=>({id}))});if(!AS().notify)return;
   const perm=await ln.requestPermissions();if(perm.display!=='granted')return;
   const hm=t=>{const[a,b]=t.split(':').map(Number);return{hour:a,minute:b}},same=(AS().fin||'21:00')===AS().pm;
   await ln.schedule({notifications:[
@@ -1152,9 +1169,9 @@ async function scheduleDaily(){const ln=LN();if(!ln)return;try{await ln.cancel({
     ...(same?[{id:12,title:'🌙 Kun yakuni',body:'3 daqiqa: nima bajarildi, ertangi qurbaqa va bugungi xarajatlar.',schedule:{on:hm(AS().pm),allowWhileIdle:true},extra:{flow:'day'}}]
      :[{id:12,title:'🌙 Kunni yakunlaymiz',body:'2 daqiqa: nima bajarildi, ertangi qurbaqa qaysi?',schedule:{on:hm(AS().pm),allowWhileIdle:true},extra:{flow:'pm'}},
        {id:14,title:'💸 Bugungi xarajatlar',body:'1 daqiqa: bugun pul nimalarga ketdi? Kiritib qo\'ying.',schedule:{on:hm(AS().fin||'21:00'),allowWhileIdle:true},extra:{flow:'fin'}}]),
-    {id:13,title:'📝 Haftalik xulosa kuni',body:'Bugun yakshanba — hafta bahoyingiz va keyingi haftaning fokusi.',schedule:{on:{weekday:1,hour:18,minute:0},allowWhileIdle:true},extra:{flow:'pm'}}]})}catch(e){console.warn(e)}}
+    {id:13,title:'📝 Haftalik xulosa kuni',body:'Bugun yakshanba — hafta bahoyingiz va keyingi haftaning fokusi.',schedule:{on:{weekday:1,hour:18,minute:0},allowWhileIdle:true},extra:{flow:'pm'}},...remNotifs()]})}catch(e){console.warn(e)}}
 function initNotifyTap(){const ln=LN();if(!ln||!ln.addListener)return;ln.addListener('localNotificationActionPerformed',e=>{const f=e&&e.notification&&e.notification.extra&&e.notification.extra.flow;
-  setTimeout(()=>{if(document.querySelector('.wiz'))return;if(f==='am')startMorning();else if(f==='pm')startEvening();else if(f==='fin')startMoney();else if(f==='day')startDayEnd()},300)})}
+  setTimeout(()=>{if(document.querySelector('.wiz'))return;if(f==='am')startMorning();else if(f==='pm')startEvening();else if(f==='fin')startMoney();else if(f==='day')startDayEnd();else if(f==='rem')go('today')},300)})}
 
 /* ====== SOZLAMALAR ====== */
 function rSet(){
@@ -1168,6 +1185,10 @@ function rSet(){
     <label>Kunlik maqsadlar</label><select onchange="AS().goal=this.value;save();toast('Saqlandi')"><option value="read" ${AS().goal!=='write'?'selected':''}>12 hafta usuli: har kuni ko'rib chiqish (tavsiya)</option><option value="write" ${AS().goal==='write'?'selected':''}>Treysi usuli: har kuni qaytadan yozish</option></select>
     <div class="row"><div class="sp"><label>Ertalab</label><input type="time" value="${AS().am}" onchange="AS().am=this.value||'07:00';save();scheduleDaily()"></div><div class="sp"><label>Kechqurun</label><input type="time" value="${AS().pm}" onchange="AS().pm=this.value||'21:00';save();scheduleDaily()"></div><div class="sp"><label>💸 Moliya</label><input type="time" value="${AS().fin||'21:00'}" onchange="AS().fin=this.value||'21:00';save();scheduleDaily()"></div></div>
     <div class="row" style="margin-top:10px;gap:8px"><button class="b sp" onclick="startMorning()">☀️ Ertalabki savollar</button><button class="b sp" onclick="startEvening()">🌙 Kechki savollar</button></div><button class="b" style="width:100%;margin-top:8px" onclick="startMoney()">💸 Moliya savollari</button></div>`;
+  {const rt=AS().rt||AS_DEF.rt;h+=`<div class="card"><h3>⏰ Kun davomidagi eslatmalar</h3>
+    <label style="display:flex;align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" style="width:auto" ${AS().rem?'checked':''} onchange="AS().rem=this.checked;save();scheduleDaily()"> Kuniga 3 marta eslatib tursin</label>
+    <div class="row">${rt.map((t,j)=>`<div class="sp"><label>${['Ertalab','Tush','Kech'][j]}</label><input type="time" value="${t}" onchange="(AS().rt=AS().rt||[...AS_DEF.rt])[${j}]=this.value||AS_DEF.rt[${j}];save();scheduleDaily()"></div>`).join('')}</div>
+    <div class="mut sm" style="margin-top:8px">Matn holatingizga qarab tuziladi: ertalab — qurbaqa, tushda — necha ish bajarildi va keyingi pomidor, kechqurun — qolgan ishlar. Reja to'liq bajarilgan bo'lsa — tabrik.</div></div>`}
   h+=`<div class="card"><h3>Zaxira nusxa (eksport)</h3><div class="mut sm">Telefon almashtirganda yoki ilovani o'chirib-qo'yganda ma'lumot yo'qolmasligi uchun haftada bir nusxa oling.</div>
     <div class="row" style="margin-top:8px"><button class="b sp" onclick="doCopy()">📋 Nusxa olish</button><button class="b sp" onclick="doShare()">📤 Ulashish / saqlash</button></div></div>`;
   h+=`<div class="card"><h3>Hisoblarning boshlang'ich qoldig'i</h3>${S.F.acc.map((a,i)=>`<label>${a.ic} ${esc(a.n)}</label><input type="number" inputmode="numeric" value="${a.b||''}" placeholder="0" onchange="S.F.acc[${i}].b=Math.round(Number(this.value)||0);save();toast('Saqlandi')">`).join('')}</div>`;
@@ -1204,7 +1225,7 @@ async function changeStart(v){if(!v)return;const nv=fmt(mondayOf(parseD(v)));if(
 
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 go(S.T&&S.T.end?'pomo':'today');pomoLoop();scheduleDaily();initNotifyTap();setTimeout(autoAsk,600);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=S.T;if(t&&t.end&&Date.now()>=t.end)pomoFinish();else{render();setTimeout(autoAsk,400)}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){scheduleDaily();return}if(!document.hidden){const t=S.T;if(t&&t.end&&Date.now()>=t.end)pomoFinish();else{render();setTimeout(autoAsk,400)}}});
 </script>
 </body>
 </html>
