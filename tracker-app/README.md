@@ -7,6 +7,7 @@
 - **Brayan Treysi** — «Qurbaqani yeng» (kunning eng qiyin ishi birinchi), ABCDE ustuvorlik, kunlik maqsadlarni har kuni yozish, ertangi kunni kechqurun rejalash.
 - **Ideal men** — kunlik check-in: uyqu (yotish/turish, sifat), sport (JSST me'yori: 150 daq kardio + 2 kuch mashqi haftasiga), qadam, suv, energiya va kayfiyat, vazn; ertalabki/kechki tartib, tashqi ko'rinish va to'g'ri dam olish ro'yxatlari (tahrirlanadi); ideal versiya tavsifi, hayot g'ildiragi (7 soha, oylik baho), kiyinish qoidalari va kapsula garderob; tahlil (uyqu barqarorligi, uyqu va energiya bog'liqligi, sport haftalari, odatlar reytingi).
 - **Ruhlantirish** — har kuni yangi qisqa so'z va kechagi natijaga qarab yo'l-yo'riq, bajarilgan har ish «ovoz» va darajalar, kichik g'alabalarda bayram effekti (qurbaqa, 100% kun, 85% hafta, ideal kun 80%+), eslatmalar qisqa va yig'ilgan.
+- **Ilova o'zi so'raydi** — ertalab (uyqu, energiya, qurbaqa, maqsadlar, ertalabki tartib, oy boshida hayot g'ildiragi) va kechqurun (har taktika «bajardingizmi?», sport, suv, kayfiyat, dam olish, shukr, ertangi qurbaqa, yakshanba — haftalik xulosa) bitta-bitta savol bilan; ochilganda o'zi boshlanadi, APK'da belgilangan soatda bildirishnoma keladi.
 - **Bugun** — bugungi vazifalar, bir bosishda «qisman» / «bajarildi», har vazifadan pomidor boshlash.
 - **Hafta** — haftalik jadval, «Reja» rejimida kunlarni belgilash, vazifa qo'shish/tahrirlash/o'chirish (o'zgarish keyingi haftalarga ham o'tadi).
 - **Pomidor** — ish/tanaffus/uzun tanaffus, vaqtini sozlash; nomida son bor vazifalar («6 помидора турецкий язык») maqsad sifatida o'qiladi va pomidorlar tugaganda vazifa avtomatik belgilanadi. APK ichida ilova yopiq bo'lsa ham vaqt tugaganda bildirishnoma keladi.
@@ -24,3 +25,8 @@ Kerak: Node.js 24+, JDK 21, Android SDK (`ANDROID_HOME`).
 npm install
 npm run apk     # android/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+## Telefonda ruxsatlar
+- Bildirishnomalar (Android 13+ da ilova o'zi so'raydi) — ertalabki/kechki savollar va pomidor tugashi uchun.
+- Aniq vaqtli eslatmalar uchun «Signallar va eslatmalar» ruxsati va batareya tejashdan chiqarish tavsiya etiladi (Xiaomi, Samsung va b.).
+- Kamera, joylashuv, kontaktlar kerak emas; ma'lumot faqat telefonda saqlanadi.

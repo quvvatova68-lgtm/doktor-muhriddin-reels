@@ -103,6 +103,20 @@ details.more summary::-webkit-details-marker{display:none}
 @keyframes pop{to{transform:translate(-50%,-50%) scale(1)}}
 @media (prefers-reduced-motion:reduce){.conf{display:none}.cele{animation:none;transform:translate(-50%,-50%)}}
 .lh{cursor:pointer}
+.wiz{position:fixed;inset:0;z-index:25;background:radial-gradient(120% 80% at 50% 0%,#2a2440 0%,#14161c 60%);display:flex;flex-direction:column;
+ padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom))}
+.wiz .wt{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}
+.wiz .wp{height:5px;background:#2f3442;border-radius:3px;overflow:hidden;margin:10px 0 0}.wiz .wp i{display:block;height:100%;background:linear-gradient(90deg,#b388ff,#e3b341);transition:width .3s}
+.wiz .wb{flex:1;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:18px 0}
+.wiz .wq{font-size:24px;line-height:1.25;font-weight:650;margin-bottom:6px}.wiz .ws{color:var(--mut);font-size:14.5px;margin-bottom:18px}
+.wopts{display:flex;flex-direction:column;gap:9px}.wopts.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.wopts.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.wopts button{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 14px;border-radius:14px;border:1px solid #3a4050;background:#1d2029cc;color:var(--tx);font-size:16px;text-align:left}
+.wopts.grid button,.wopts.g5 button{justify-content:center;padding:10px 4px;text-align:center;flex-direction:column;gap:2px;font-size:15px}
+.wopts button .wi{font-size:22px}.wopts button.on{border-color:var(--acc);background:#3a2e12}
+.wopts button.ck2{justify-content:flex-start}.wopts button.ck2.on{border-color:var(--ok);background:#173524}
+.wiz .wf{display:flex;gap:8px;align-items:center}
+.wiz .big{font-size:64px;text-align:center}
+.ask{display:flex;align-items:center;gap:12px;cursor:pointer;background:linear-gradient(135deg,#243049,#1d2029);border:1px solid #33456b}
 .pill{display:inline-block;background:var(--card2);border-radius:20px;padding:2px 9px;font-size:12px;color:var(--mut)}
 </style>
 </head>
@@ -131,6 +145,7 @@ const DEFAULT_CATS={out:[
  in:[{n:'Зарплата',ic:'💼'},{n:'Подработка',ic:'💵'},{n:'Помощь',ic:'🤝'},{n:'Прочее',ic:'➕'}]};
 
 /* Ideal men doimiylari (yuklashdan oldin kerak) */
+const AS_DEF={auto:true,am:'07:00',pm:'21:00',notify:true};
 const HS_DEF={sleep:8,bed:'23:00',water:8,cardio:150,strength:2,steps:8000};
 const LISTS={am:'☀️ Ertalabki tartib',pm:'🌙 Kechki tartib',look:'👔 Tashqi ko\'rinish',rest:'🌿 To\'g\'ri dam olish'};
 const LIST_DEF={
@@ -205,9 +220,9 @@ function normalize(x){
   return {v:2,start:fmt(mondayOf(parseD(x.start))),W:x.W,F:x.F,P:x.P&&typeof x.P==='object'?x.P:{},
     PS:{work:+PS.work||25,brk:+PS.brk||5,long:+PS.long||15,every:+PS.every||4,auto:!!PS.auto},T:x.T||null,
     V:x.V&&typeof x.V==='object'?{long:x.V.long||'',three:x.V.three||''}:{long:'',three:''},C:x.C&&typeof x.C==='object'?x.C:{},R:x.R&&typeof x.R==='object'?x.R:{},D:x.D&&typeof x.D==='object'?x.D:{},
-    H:x.H&&typeof x.H==='object'?x.H:{},I:normI(x.I),HS:{...HS_DEF,...(x.HS||{})},_merged:merged};
+    H:x.H&&typeof x.H==='object'?x.H:{},AS:{...AS_DEF,...(x.AS||{})},I:normI(x.I),HS:{...HS_DEF,...(x.HS||{})},_merged:merged};
 }
-function load(){try{const r=localStorage.getItem(KEY);if(r)return normalize(JSON.parse(r))}catch(e){console.warn(e)}return blank()}
+function load(){let r=null;try{r=localStorage.getItem(KEY);if(r)return normalize(JSON.parse(r))}catch(e){console.error('load',e);try{if(r)localStorage.setItem(KEY+'_backup_'+Date.now(),r)}catch(_){}}return blank()}
 function save(){const c={...S};delete c._merged;try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){console.warn(e)}}
 let S=load();
 
@@ -398,6 +413,7 @@ function rToday(){
   const ws=weekStat(w,i);
   const qt=QUOTES[dayHash(key)%QUOTES.length],vt=votesOn(key),tv=votesTotal(),lv=level(tv);
   let h=`<div class="card quote"><div class="q">«${esc(qt[0])}»</div>${qt[1]?`<div class="a">— ${esc(qt[1])}</div>`:''}<div class="ctx">${esc(ctxLine())}</div></div>`;
+  h+=askCards();
   h+=`<div class="card row">${ring(plan?done/plan:0)}<div class="sp"><b>Bugun: ${done%1?done.toFixed(1):done} / ${plan}</b>
     <div class="mut sm">Hafta bahosi (bugungacha): <b style="color:${ws.pct==null?'inherit':ws.pct>=.85?'var(--ok)':'var(--acc)'}">${ws.pct==null?'—':Math.round(ws.pct*100)+'%'}</b> · maqsad 85%</div>
     <div class="sm" style="margin-top:6px">🗳 Bugun <b>${vt}</b> ta ovoz · ${lv.n}-daraja «${lv.name}»</div><div class="lvl"><i style="width:${lv.p*100}%"></i></div></div></div>`;
@@ -869,12 +885,121 @@ function rIdealStats(seg){
   $('#app').innerHTML=x;
 }
 
+/* ====== ILOVA O'ZI SO'RAYDI: savol-javob oqimlari ====== */
+function AS(){return S.AS||(S.AS={...AS_DEF})}
+function wizard(title,steps,onEnd){
+  steps=steps.filter(st=>!st.when||st.when());if(!steps.length)return;
+  let i=0;const ov=document.createElement('div');ov.className='wiz';document.body.append(ov);
+  const go_=k=>{i=k;draw()};
+  function finish(){ov.remove();save();render();onEnd&&onEnd()}
+  function draw(){
+    if(i>=steps.length)return finish();
+    const st=steps[i];if(st.when2&&!st.when2()){i++;return draw()}
+    const val=st.get?st.get():undefined;let body='';
+    if(st.type==='chips'){const cls=st.cols===4?'grid':st.cols===5?'g5':'';
+      body=`<div class="wopts ${cls}">${st.opts.map((o,j)=>`<button data-j="${j}" class="${val!==undefined&&val===o.v?'on':''}">${o.ic?`<span class="wi">${o.ic}</span>`:''}${o.l!=null?`<span>${esc(o.l)}</span>`:''}</button>`).join('')}</div>`}
+    else if(st.type==='time')body=`<div class="wopts grid">${st.opts.map((o,j)=>`<button data-j="${j}" class="${val===o?'on':''}">${o}</button>`).join('')}</div>
+      <div class="wf" style="margin-top:12px"><input type="time" id="wtm" value="${val||''}"><button class="b pri" id="wok">OK</button></div>`;
+    else if(st.type==='multi'){const sel=new Set(st.get());
+      body=`<div class="wopts">${st.opts.map((o,j)=>`<button data-m="${j}" class="ck2 ${sel.has(o.v)?'on':''}"><span class="wi">${sel.has(o.v)?'✅':'⬜'}</span><span>${esc(o.l)}</span></button>`).join('')}</div>
+      <button class="b pri" id="wok" style="margin-top:14px;padding:14px">Davom ›</button>`}
+    else if(st.type==='text')body=`<textarea id="wtx" style="min-height:150px;font-size:15px" placeholder="${esc(st.ph||'')}">${esc(val||'')}</textarea><button class="b pri" id="wok" style="margin-top:12px;padding:14px">Davom ›</button>`;
+    else if(st.type==='end')body=`<div class="big">${st.ic||'🌟'}</div><div style="text-align:center;font-size:16px;line-height:1.5">${st.html()}</div><button class="b pri" id="wok" style="margin-top:22px;padding:14px">${st.btn||'Tayyor'}</button>`;
+    ov.innerHTML=`<div class="wt"><span>${esc(title)}</span><span class="sp"></span><span>${Math.min(i+1,steps.length)} / ${steps.length}</span><button class="mini" id="wx" aria-label="Yopish">✕</button></div>
+      <div class="wp"><i style="width:${(i+1)/steps.length*100}%"></i></div>
+      <div class="wb"><div class="wq">${typeof st.q==='function'?st.q():st.q}</div>${st.sub?`<div class="ws">${typeof st.sub==='function'?st.sub():st.sub}</div>`:''}${body}</div>
+      ${st.type==='end'?'':`<div class="wf">${i?'<button class="b" id="wbk">‹ Orqaga</button>':''}<span class="sp"></span><button class="b" id="wsk">O'tkazish ›</button></div>`}`;
+    const q=x=>ov.querySelector(x);
+    q('#wx').onclick=()=>{ov.remove();save();render()};
+    if(q('#wbk'))q('#wbk').onclick=()=>go_(Math.max(0,i-1));
+    if(q('#wsk'))q('#wsk').onclick=()=>go_(i+1);
+    const after=()=>{save();if(navigator.vibrate)navigator.vibrate(8);setTimeout(()=>go_(i+1),140)};
+    if(st.type==='chips')ov.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ov.querySelectorAll('[data-j]').forEach(x=>x.classList.remove('on'));b.classList.add('on');st.set(st.opts[+b.dataset.j].v);after()});
+    if(st.type==='time'){ov.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{st.set(st.opts[+b.dataset.j]);after()});q('#wok').onclick=()=>{const v=q('#wtm').value;if(v){st.set(v);after()}}}
+    if(st.type==='multi'){const sel=new Set(st.get());ov.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const v=st.opts[+b.dataset.m].v;sel.has(v)?sel.delete(v):sel.add(v);b.classList.toggle('on');b.querySelector('.wi').textContent=sel.has(v)?'✅':'⬜'});
+      q('#wok').onclick=()=>{st.set(sel);after()}}
+    if(st.type==='text')q('#wok').onclick=()=>{st.set(q('#wtx').value.trim());after()};
+    if(st.type==='end')q('#wok').onclick=()=>finish();
+  }
+  draw();
+}
+const SCALE5=(ics,labels)=>[1,2,3,4,5].map(v=>({v,ic:ics[v-1],l:labels?labels[v-1]:null}));
+function listStep(key,k,q,sub){const L=S.I.lists[k];return{q,sub,type:'multi',when:()=>L.length,opts:L.map(z=>({v:z.id,l:z.n})),
+  get:()=>Object.keys((S.H[key]||{}).ck||{}).filter(id=>S.H[key].ck[id]),set:sel=>{const h=H(key);h.ck=h.ck||{};for(const z of L)h.ck[z.id]=sel.has(z.id)}}}
+function startMorning(){
+  const key=dayKey(0),h=H(key),o=D(key),ts=tasksOn(key),mon=key.slice(0,7);const b=snap();
+  const st=[
+    {q:'Xayrli tong! ☀️<br>Kecha soat nechada yotdingiz?',type:'time',opts:['21:30','22:00','22:30','23:00','23:30','00:00','00:30','01:00'],get:()=>h.bed,set:v=>h.bed=v},
+    {q:'Bugun soat nechada turdingiz?',type:'time',opts:['04:30','05:00','05:30','06:00','06:30','07:00','07:30','08:00'],get:()=>h.wake,set:v=>h.wake=v},
+    {q:'Uyqu qanday bo\'ldi?',sub:()=>{const v=sleepHours(h);return v==null?'':`${v.toFixed(1)} soat uxlabsiz.`},type:'chips',cols:5,opts:SCALE5(['😫','😕','😐','🙂','😴']),get:()=>h.sq,set:v=>h.sq=v},
+    {q:'Hozir energiyangiz qanday?',type:'chips',cols:5,opts:SCALE5(['🪫','😮‍💨','🙂','💪','⚡']),get:()=>h.en,set:v=>h.en=v},
+    {q:'🐸 Bugungi qurbaqa qaysi?',sub:'Eng qiyin va eng muhim ish. Kunni shundan boshlaysiz.',type:'chips',when:()=>ts.length,opts:ts.map(z=>({v:z.x.id,ic:z.x.pr?z.x.pr:'•',l:z.x.n})),get:()=>o.frog,set:v=>o.frog=v},
+    {q:'✍️ Bugungi maqsadlaringiz',sub:'Brayan Treysi: har kuni qaytadan yozing — «Men…» bilan, hozirgi zamonda.',type:'text',ph:'1. Men …\n2. Men …\n3. Men …',get:()=>o.goals||'',set:v=>{if(v)o.goals=v}},
+    listStep(key,'am','☀️ Ertalabki tartibdan nimalar bajarildi?','Bajarilganini belgilang. Qolganini hozir qilsa ham bo\'ladi.'),
+    listStep(key,'look','👔 Tashqi ko\'rinish tayyormi?'),
+    ...AREAS.map(([k,ic,l],j)=>({q:`${ic} ${l}`,sub:j?'1–10, birinchi fikringiz to\'g\'ri':'Yangi oy — hayot g\'ildiragi. Bu sohani hozir 1–10 qanday baholaysiz?',type:'chips',cols:5,when:()=>!S.I.rate[mon]&&+key.slice(8)<=7,
+      opts:[1,2,3,4,5,6,7,8,9,10].map(v=>({v,l:String(v)})),get:()=>(S.I.rate[mon]||{})[k],set:v=>{(S.I.rate[mon]=S.I.rate[mon]||{})[k]=v}})),
+    {type:'end',ic:'🌅',q:'Kun tayyor!',html:()=>{const v=sleepHours(h),f=o.frog&&ts.find(z=>z.x.id===o.frog),qt=QUOTES[dayHash(key)%QUOTES.length];
+      return `${v!=null?(v>=7?`Uyqu ${v.toFixed(1)} soat — zo'r tiklandingiz. `:`Uyqu ${v.toFixed(1)} soat — bugun kechqurun ${S.HS.bed} da yotsangiz ertaga to'liq tiklanasiz. `):''}
+        ${f?`<br><br>🐸 Birinchi ish: <b>${esc(f.x.n)}</b>`:''}<br><br><i>«${esc(qt[0])}»</i>`},btn:'Kunni boshlash 💪'}];
+  wizard('Ertalabki savollar',st,()=>{o.amDone=true;save();render();checkWins(b)});
+}
+function startEvening(key){
+  key=key||dayKey(0);const h=H(key),d=parseD(key),i=dayIdx(d),ts=tasksOn(key),isT=key===dayKey(0),tk=fmt(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)),tts=tasksOn(tk),o=D(key),w=weekIdx(d);const b=snap();
+  const st=[
+    ...ts.map(z=>({q:`«${esc(z.x.n)}»`,sub:`${isT?'Bugun':human(d)} bajardingizmi?${o.frog===z.x.id?' 🐸 Bu — qurbaqa.':''}`,type:'chips',when:()=>z.x.d[i]!==2,
+      opts:[{v:2,ic:'✅',l:'Ha, to\'liq'},{v:1,ic:'🌓',l:'Qisman'},{v:0,ic:'➖',l:'Yo\'q, bugun bo\'lmadi'}],get:()=>z.x.d[i]||undefined,set:v=>z.x.d[i]=v})),
+    {q:'🏋️ Sport qildingizmi?',sub:'Har qanday harakat hisob.',type:'chips',when:()=>!(h.ex&&h.ex.length),
+      opts:[{v:'walk:30',ic:'🚶',l:'Yurish 30 daq'},{v:'cardio:30',ic:'🏃',l:'Kardio 30 daq'},{v:'strength:45',ic:'🏋️',l:'Kuch mashqi 45 daq'},{v:'stretch:15',ic:'🧘',l:'Cho\'zilish 15 daq'},{v:'sport:60',ic:'⚽',l:'O\'yin 60 daq'},{v:'',ic:'🛋',l:'Bugun yo\'q'}],
+      set:v=>{if(v){const[k,m]=v.split(':');(h.ex=h.ex||[]).push({k,m:+m})}}},
+    {q:'💧 Necha stakan suv ichdingiz?',type:'chips',cols:4,opts:[0,1,2,3,4,5,6,7,8,9,10,12].map(v=>({v,l:String(v)})),get:()=>h.water,set:v=>h.water=v},
+    {q:'Kayfiyatingiz qanday?',type:'chips',cols:5,opts:SCALE5(['😞','😕','😐','🙂','😄']),get:()=>h.mo,set:v=>h.mo=v},
+    {q:'Energiyangiz kun oxirida?',type:'chips',cols:5,when:()=>!h.en,opts:SCALE5(['🪫','😮‍💨','🙂','💪','⚡']),get:()=>h.en,set:v=>h.en=v},
+    listStep(key,'rest','🌿 Bugun to\'g\'ri dam oldingizmi?'),
+    listStep(key,'look','👔 Tashqi ko\'rinish'),
+    {q:'🙏 Bugun nima yaxshi bo\'ldi?',sub:'3 ta narsa — kichik bo\'lsa ham. Shukr miyani yaxshi narsalarni ko\'rishga o\'rgatadi.',type:'text',ph:'1. …\n2. …\n3. …',get:()=>h.grat||'',set:v=>{if(v)h.grat=v}},
+    {q:'🐸 Ertangi qurbaqa qaysi?',sub:'Treysi: ertangi kunni kechqurun rejalang — ertalab vaqt yo\'qotmaysiz.',type:'chips',when:()=>isT&&tts.length,
+      opts:tts.map(z=>({v:z.x.id,ic:z.x.pr||'•',l:z.x.n})),get:()=>(S.D[tk]||{}).frog,set:v=>{const t=D(tk);t.frog=v;t.planned=true}},
+    listStep(key,'pm','🌙 Kechki tartib','Uxlashdan oldin nimalar qilindi yoki qilinadi?'),
+    ...(isT&&dayIdx(d)===6&&!isReview(w)&&!(S.R[w]&&S.R[w].saved)?[
+      {q:'📝 Haftalik xulosa<br>Shu hafta nima yaxshi bo\'ldi?',sub:()=>{const s=weekStat(w);return s.pct==null?'':`Hafta bahosi: ${Math.round(s.pct*100)}% (maqsad 85%)`},type:'text',get:()=>(S.R[w]||{}).ok||'',set:v=>{(S.R[w]=S.R[w]||{}).ok=v}},
+      {q:'Nima to\'sqinlik qildi?',sub:'Halol yozing — bu ayb emas, keyingi hafta uchun ma\'lumot.',type:'text',get:()=>(S.R[w]||{}).bad||'',set:v=>{(S.R[w]=S.R[w]||{}).bad=v}},
+      {q:'🎯 Keyingi haftaning bitta asosiy fokusi?',type:'text',get:()=>(S.R[w]||{}).next||'',set:v=>{const r=(S.R[w]=S.R[w]||{});r.next=v;r.saved=true}}]:[]),
+    {type:'end',ic:'🌙',q:'Kun yakunlandi',html:()=>{const p=dayPctOf(key),v=votesOn(key),sc=idealScore(key).total;
+      return `Reja: <b>${p==null?'—':Math.round(p*100)+'%'}</b> · Ideal kun: <b>${sc}%</b> · Ovozlar: <b>${v}</b><br><br>${p!=null&&p>=.85?'Zo\'r kun! Siz va\'dangizni bajardingiz. 💪':p!=null&&p>=.5?'Yaxshi kun. Ertaga qurbaqadan boshlang — yana yaxshiroq bo\'ladi.':'Og\'ir kun bo\'ldi — bu normal. Muhimi: ertaga ikkinchi kun ketma-ket qoldirmang. 🌱'}<br><br>${isT?`Yaxshi dam oling. Yotish vaqti: <b>${S.HS.bed}</b> 😴`:''}`},btn:'Xayrli tun'}];
+  wizard(isT?'Kechki savollar':human(d)+' — to\'ldirish',st,()=>{o.pmDone=true;save();render();checkWins(b)});
+}
+function missedYesterday(){const y=dayKey(-1),o=S.D[y]||{};if(o.pmDone)return false;const ts=tasksOn(y);if(!ts.length)return false;const i=dayIdx(parseD(y));return ts.every(z=>!z.x.d[i])}
+function askCards(){const k=dayKey(0),o=S.D[k]||{},hr=new Date().getHours();let h='';
+  if(missedYesterday())h+=`<div class="card ask" onclick="startEvening(dayKey(-1))"><span style="font-size:26px">📅</span><div class="sp"><b>Kecha to'ldirilmagan</b><div class="mut sm">Ilova so'raydi, siz bosasiz — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
+  if(!o.amDone&&hr>=4&&hr<14)h+=`<div class="card ask" onclick="startMorning()"><span style="font-size:26px">☀️</span><div class="sp"><b>Ertalabki savollar</b><div class="mut sm">Uyqu, energiya, qurbaqa, maqsadlar — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
+  if(!o.pmDone&&hr>=17)h+=`<div class="card ask" onclick="startEvening()"><span style="font-size:26px">🌙</span><div class="sp"><b>Kechki savollar</b><div class="mut sm">Kunni yakunlash va ertangi qurbaqa — 2 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
+  return h}
+function autoAsk(){if(!AS().auto||document.querySelector('.wiz,.modal'))return;const k=dayKey(0),o=D(k),hr=new Date().getHours();
+  if(hr>=4&&hr<12&&!o.amDone&&!o.amAuto){o.amAuto=1;save();return startMorning()}
+  if(hr>=19&&!o.pmDone&&!o.pmAuto){o.pmAuto=1;save();return startEvening()}}
+/* APK: har kuni belgilangan vaqtda bildirishnoma (ilova yopiq bo'lsa ham) */
+async function scheduleDaily(){const ln=LN();if(!ln)return;try{await ln.cancel({notifications:[{id:11},{id:12},{id:13}]});if(!AS().notify)return;
+  const perm=await ln.requestPermissions();if(perm.display!=='granted')return;
+  const hm=t=>{const[a,b]=t.split(':').map(Number);return{hour:a,minute:b}};
+  await ln.schedule({notifications:[
+    {id:11,title:'☀️ Xayrli tong!',body:'1 daqiqalik ertalabki savollar: uyqu, energiya va bugungi qurbaqa.',schedule:{on:hm(AS().am),allowWhileIdle:true},extra:{flow:'am'}},
+    {id:12,title:'🌙 Kunni yakunlaymiz',body:'2 daqiqa: nima bajarildi, ertangi qurbaqa qaysi?',schedule:{on:hm(AS().pm),allowWhileIdle:true},extra:{flow:'pm'}},
+    {id:13,title:'📝 Haftalik xulosa kuni',body:'Bugun yakshanba — hafta bahoyingiz va keyingi haftaning fokusi.',schedule:{on:{weekday:1,hour:18,minute:0},allowWhileIdle:true},extra:{flow:'pm'}}]})}catch(e){console.warn(e)}}
+function initNotifyTap(){const ln=LN();if(!ln||!ln.addListener)return;ln.addListener('localNotificationActionPerformed',e=>{const f=e&&e.notification&&e.notification.extra&&e.notification.extra.flow;
+  setTimeout(()=>{if(document.querySelector('.wiz'))return;if(f==='am')startMorning();else if(f==='pm')startEvening()},300)})}
+
 /* ====== SOZLAMALAR ====== */
 function rSet(){
   setHead('Sozlamalar','Import, eksport, hisoblar');
   let h=`<div class="card"><h3>Eski ilovadan import</h3><div class="mut sm">Eski ilovaning JSON eksportini shu yerga joylang (Telegramdan bo'lib-bo'lib kelgan bo'lsa, «[sana] ism:» qatorlari avtomatik olib tashlanadi). Bir xil nomli takror vazifalar birlashtiriladi.</div>
     <textarea id="imp" placeholder='{"w":9,"W":[...]}'></textarea>
     <div class="row" style="margin-top:8px"><label class="b" style="margin:0;color:var(--tx)">📂 Fayl<input type="file" accept=".json,.txt,application/json,text/plain" id="impf" style="display:none"></label><span class="sp"></span><button class="b pri" onclick="doImport()">Import qilish</button></div></div>`;
+  h+=`<div class="card"><h3>🔔 Ilova o'zi so'rasin</h3>
+    <label style="display:flex;align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" style="width:auto" ${AS().auto?'checked':''} onchange="AS().auto=this.checked;save()"> Ilovani ochganda savollarni o'zi boshlasin (ertalab va 19:00 dan keyin, kuniga bir marta)</label>
+    <label style="display:flex;align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" style="width:auto" ${AS().notify?'checked':''} onchange="AS().notify=this.checked;save();scheduleDaily()"> Bildirishnoma yuborsin (APK'da)</label>
+    <div class="row"><div class="sp"><label>Ertalab</label><input type="time" value="${AS().am}" onchange="AS().am=this.value||'07:00';save();scheduleDaily()"></div><div class="sp"><label>Kechqurun</label><input type="time" value="${AS().pm}" onchange="AS().pm=this.value||'21:00';save();scheduleDaily()"></div></div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="b sp" onclick="startMorning()">☀️ Ertalabki savollar</button><button class="b sp" onclick="startEvening()">🌙 Kechki savollar</button></div></div>`;
   h+=`<div class="card"><h3>Zaxira nusxa (eksport)</h3><div class="mut sm">Telefon almashtirganda yoki ilovani o'chirib-qo'yganda ma'lumot yo'qolmasligi uchun haftada bir nusxa oling.</div>
     <div class="row" style="margin-top:8px"><button class="b sp" onclick="doCopy()">📋 Nusxa olish</button><button class="b sp" onclick="doShare()">📤 Ulashish / saqlash</button></div></div>`;
   h+=`<div class="card"><h3>Hisoblarning boshlang'ich qoldig'i</h3>${S.F.acc.map((a,i)=>`<label>${a.ic} ${esc(a.n)}</label><input type="number" inputmode="numeric" value="${a.b||''}" placeholder="0" onchange="S.F.acc[${i}].b=Math.round(Number(this.value)||0);save();toast('Saqlandi')">`).join('')}</div>`;
@@ -910,8 +1035,8 @@ async function doShare(){
 async function changeStart(v){if(!v)return;const nv=fmt(mondayOf(parseD(v)));if(!await ask('Boshlanish sanasi '+nv+' ga o\'zgartirilsinmi?'))return render();S.start=nv;save();viewW=null;toast('Saqlandi')}
 
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-go(S.T&&S.T.end?'pomo':'today');pomoLoop();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=S.T;if(t&&t.end&&Date.now()>=t.end)pomoFinish();else render()}});
+go(S.T&&S.T.end?'pomo':'today');pomoLoop();scheduleDaily();initNotifyTap();setTimeout(autoAsk,600);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=S.T;if(t&&t.end&&Date.now()>=t.end)pomoFinish();else{render();setTimeout(autoAsk,400)}}});
 </script>
 </body>
 </html>
