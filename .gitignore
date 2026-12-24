@@ -10,3 +10,6 @@ chk/
 # Shaxsiy suratlar va ovoz yozuvlari (repozitoriy ochiq)
 public/doc_sticker*.png
 public/*.jpg
+
+# O'yin ovozlari (kichik, tayyor fayllar)
+!tracker-app/www/snd/*.mp3

@@ -45,7 +45,20 @@ const eqc=(t,d)=>{const x=SHOP.find(z=>z.id===G().eq[t]);return x?x.c:d};
 
 /* ---------- ovoz ---------- */
 let ac=null;
-function snd(kind){if(G().mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+/* snd/ dagi yozuvlar: musiqa (jang), maxluq gaplari (v0–v11), qahramon (olga). Yuklanmasa, o'yin ovozsiz emas — sintez effektlar qoladi. */
+const buf={},MUS=30.476;let mus=null,vo=null;
+function actx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
+function load(n){return buf[n]=buf[n]||fetch('snd/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>actx().decodeAudioData(b)).catch(()=>{delete buf[n];return null})}
+function src(b,v){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=v;s.connect(g).connect(ac.destination);return{s,g}}
+async function voice(n){if(G().mute)return;try{const b=await load(n);if(!b||!ov||G().mute)return;if(vo)try{vo.s.stop()}catch(e){}
+  vo=src(b,.95);if(mus){const g=mus.g.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(.1,t,.05);g.setTargetAtTime(.3,t+b.duration,.25)}vo.s.start()}catch(e){}}
+async function music(){const want=()=>ov&&!G().mute&&!G().noMus&&!document.hidden;if(!want()){if(mus){try{mus.s.stop()}catch(e){}mus=null}return}
+  if(mus)return;try{const b=await load('jang');if(!b||mus||!want())return;const off=Math.max(0,Math.min(.06,b.duration-MUS));mus=src(b,.3);mus.s.loop=true;mus.s.loopStart=off;mus.s.loopEnd=Math.min(b.duration,off+MUS);mus.s.start(0,off)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&vo)try{vo.s.stop()}catch(e){}music()});
+const sIcon=()=>G().mute?'🔇':G().noMus?'🔈':'🎵';
+/* 🎵 hammasi → 🔈 musiqasiz → 🔇 ovozsiz */
+function sNext(){const g=G();if(g.mute){g.mute=false;g.noMus=false}else if(g.noMus){g.mute=true;if(vo)try{vo.s.stop()}catch(e){}}else g.noMus=true;save();toast(g.mute?'🔇 Ovozsiz':g.noMus?'🔈 Musiqasiz':'🎵 Musiqa va ovoz');music();hud()}
+function snd(kind){if(G().mute)return;try{actx();
   const t=ac.currentTime,o=(f,f2,d,type='sine',v=.18,at=0)=>{const a=ac.createOscillator(),g=ac.createGain();a.type=type;a.frequency.setValueAtTime(f,t+at);a.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t+at+d);g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+d);a.connect(g).connect(ac.destination);a.start(t+at);a.stop(t+at+d+.02)};
   if(kind==='hit'){o(220,60,.16,'square',.14);o(900,200,.08,'triangle',.12)}
   else if(kind==='crit'){o(320,70,.2,'square',.16);o(1200,1800,.18,'triangle',.14,.03)}
@@ -144,16 +157,16 @@ function open(t='jang'){if(ov||weekIdx(todayD())<0)return;ensureWeek(weekIdx(tod
    <div class="gctl" id="gc"><div class="gst"><span id="gh"></span><span id="gs"></span></div><div class="gmsg" id="gt" aria-live="polite"></div><button class="ghit" id="gb"></button></div>
    <div class="gnav"><button data-g="jang">⚔️ Jang</button><button data-g="xarita">🗺 Xarita</button><button data-g="dokon">🛒 Do'kon</button></div>`;
   document.body.append(ov);document.body.style.overflow='hidden';
-  const q=s=>ov.querySelector(s);q('#gx').onclick=close;q('#gm').onclick=()=>{G().mute=!G().mute;save();hud()};
+  const q=s=>ov.querySelector(s);q('#gx').onclick=close;q('#gm').onclick=sNext;
   ov.querySelectorAll('.gnav button').forEach(b=>b.onclick=()=>{if(B.st==='idle'||tab!=='jang'){tab=b.dataset.g;page()}});
   q('#gb').addEventListener('pointerdown',e=>{e.preventDefault();tap()});q('.stage>canvas').addEventListener('pointerdown',()=>{if(B.st==='aim'||B.st==='foe')tap()});
   addEventListener('keydown',onKey);addEventListener('resize',onSize);
-  B={st:'idle',at:0,t:0,n:0,chain:0,parts:[],nums:[],shake:0,hurt:0,hx:0,fa:1,msg:'',last:0,I:info()};onSize();say();page();requestAnimationFrame(loop)}
-function close(){if(!ov)return;ov.remove();ov=null;B=null;document.body.style.overflow='';removeEventListener('keydown',onKey);removeEventListener('resize',onSize);save();render()}
+  B={st:'idle',at:0,t:0,n:0,chain:0,parts:[],nums:[],shake:0,hurt:0,hx:0,fa:1,msg:'',last:0,I:info()};onSize();say();page();music();if(B.I.mode==='fight')setTimeout(()=>voice('v'+Math.min(B?B.I.k:0,11)),350);requestAnimationFrame(loop)}
+function close(){if(!ov)return;ov.remove();ov=null;B=null;music();if(vo)try{vo.s.stop()}catch(e){}document.body.style.overflow='';removeEventListener('keydown',onKey);removeEventListener('resize',onSize);save();render()}
 function onKey(e){if(e.key==='Escape')close();else if(e.key===' '||e.key==='Enter'){if(tab==='jang'&&!e.target.closest?.('.gnav,.gtop,.gwin')){e.preventDefault();if(!e.repeat)tap()}}}
 function onSize(){if(ov){[B.c,B.W,B.H]=fit(ov.querySelector('.stage>canvas'))}}
 function say(m){const I=B.I;B.msg=m||(I.mode==='none'?'Avval «Hafta» bo\'limida bu haftaga taktika qo\'shing.':!I.avail?'Zarba tugadi. Hayotda bitta ish bajaring — ⚔️ keladi.':I.mode==='fight'&&!hearts()?'Jon tugadi. Suv, uyqu yoki sport belgilang — ❤️ qaytadi.':I.mode==='crystal'?'Billurni uring — har zarba oltin beradi.':I.foe.s)}
-function hud(){if(!ov)return;const I=B.I,q=s=>ov.querySelector(s),h=hearts(),b=q('#gb');q('#gg').textContent='🪙 '+G().gold;q('#gm').textContent=G().mute?'🔇':'🔊';
+function hud(){if(!ov)return;const I=B.I,q=s=>ov.querySelector(s),h=hearts(),b=q('#gb');q('#gg').textContent='🪙 '+G().gold;q('#gm').textContent=sIcon();
   q('#gh').textContent='❤️'.repeat(h)+'🖤'.repeat(Math.max(0,3-h));q('#gs').textContent='⚔️ '+I.avail+' zarba'+(B.chain?` · aniq ×${B.chain}`:'');q('#gt').textContent=B.msg;
   q('#gf').innerHTML=tab!=='jang'?'':I.mode==='fight'?`<b>${esc(I.foe.n)}</b><div class="gbar"><i style="width:${I.left/I.hp*100}%"></i></div><small>${I.left} / ${I.hp} · ${I.k+1}-hafta maxluqi</small>`:I.mode==='crystal'?`<b>${I.k===12?'Tiklanish vohasi':'Xazina billuri'}</b>`:'<b>Sokinlik</b>';
   const can=I.avail>0&&I.mode!=='none'&&(I.mode==='crystal'||h>0);b.className='ghit'+(B.st==='foe'?' blk':'');b.disabled=B.st==='idle'?!can:!(B.st==='aim'||B.st==='foe');b.textContent=B.st==='foe'?'🛡 TO\'SISH!':B.st==='aim'?'⚔️ URISH!':B.chain>=3?'🌟 SUPER ZARBA':'⚔️ Zarba berish'}
@@ -174,7 +187,7 @@ function tap(){if(!B||tab!=='jang'||ov.querySelector('.gwin'))return;
 function strike(good){const I=B.I,g=G(),sup=B.chain>=3,m=combo().tier.m;B.good=good;B.sup=sup;B.dmg=sup?15:good?12:10;I.r.used++;
   if(I.mode==='fight'){I.r.dmg+=B.dmg;B.gold=Math.round((good?3:1)*m)}else B.gold=Math.round((sup?10:good?7:5)*m);
   B.kill=I.mode==='fight'&&I.r.dmg>=I.hp;if(B.kill){I.r.win=true;B.gold+=100}
-  g.gold+=B.gold;B.chain=sup?0:good?B.chain+1:0;B.n++;save();B.hitDone=false;B.msg=sup?'🌟 SUPER!':good?'Aniq zarba!':'Yaxshi!';go2('hit')}
+  g.gold+=B.gold;B.chain=sup?0:good?B.chain+1:0;B.n++;save();B.hitDone=false;if(sup)voice('olga');B.msg=sup?'🌟 SUPER!':good?'Aniq zarba!':'Yaxshi!';go2('hit')}
 function foeHit(){const k=dayKey(0);if(B.ok){G().gold+=2;B.msg='🛡 To\'sdingiz! +2 oltin';snd('block');buzz(15);burst(B.W*.3,B.gy-70,'#7fe3ff',14)}else{G().lost[k]=(G().lost[k]||0)+1;B.chain=0;B.shake=9;B.hh=1;B.msg='Oh! Bitta jon ketdi.';snd('hurt');buzz([50,30,50]);burst(B.W*.27,B.gy-50,'#ff5c5c',12)}
   save();B.I=info();go2('rest')}
 function burst(x,y,c,n){if(calm())n=Math.min(n,5);for(let i=0;i<n;i++){const a=R(0,6.28),v=R(60,330);B.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,l:R(.35,.9),m:.9,r:R(2,5.5),c})}}
@@ -201,4 +214,4 @@ function loop(ms){if(!ov)return;requestAnimationFrame(loop);const dt=Math.min(.0
   B.parts=B.parts.filter(p=>(p.l-=dt)>0);for(const p of B.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;c.globalAlpha=clamp(p.l*2,0,1);ell(c,p.x,p.y,p.r,p.r,p.c)}c.globalAlpha=1;
   c.textAlign='center';B.nums=B.nums.filter(n=>(n.l-=dt)>0);for(const n of B.nums){n.y-=46*dt;c.globalAlpha=clamp(n.l*2,0,1);c.font=`800 ${n.z}px Mont,sans-serif`;c.lineWidth=5;c.strokeStyle='#000a';c.strokeText(n.s,n.x,n.y);c.fillStyle=n.c;c.fillText(n.s,n.x,n.y)}c.globalAlpha=1;c.restore();
   if(B.st==='aim'){const bw=Math.min(300,W-50),x=(W-bw)/2,y=H-34;rr(c,x-4,y-4,bw+8,24,12,'#000b');rr(c,x,y,bw,16,8,'#454d63');rr(c,x+bw*.37,y,bw*.26,16,4,'#3ddc97');rr(c,x+bw*mark()-3,y-8,6,32,3,'#fff')}}
-return{card,mountCard,open,close,info,hearts,tap,avail:()=>info().avail,isOpen:()=>!!ov,_b:()=>B,_mark:mark,FOES,_draw:{bg,foe,hero,crystal,ZONES}}})();
+return{_snd:()=>({mus:!!mus,vo:!!vo,bufs:Object.keys(buf)}),card,mountCard,open,close,info,hearts,tap,avail:()=>info().avail,isOpen:()=>!!ov,_b:()=>B,_mark:mark,FOES,_draw:{bg,foe,hero,crystal,ZONES}}})();

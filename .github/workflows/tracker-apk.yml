@@ -1,0 +1,48 @@
+name: Tracker APK
+on:
+  push:
+    paths: ['tracker-app/**', '.github/workflows/tracker-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tracker-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: O'yin testi
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/game.test.js
+      # Kalit bo'lmasa APK yig'iladi, lekin telefondagi eski ilova ustidan o'rnatilmaydi
+      - name: Imzo kaliti
+        env:
+          KEYSTORE_B64: ${{ secrets.TRACKER_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p ~/.android && echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          else
+            echo "::warning::TRACKER_KEYSTORE_B64 yo'q: APK boshqa kalit bilan imzolanadi"
+          fi
+      - name: APK yig'ish
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" > /dev/null || true
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OdatVaMoliya-apk
+          path: tracker-app/android/app/build/outputs/apk/debug/app-debug.apk

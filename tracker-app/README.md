@@ -88,3 +88,7 @@ Asosiy bildirishnomalardan tashqari kuniga 3 ta eslatma (standart 10:00, 14:00, 
 - **G'alabadan keyin va 13-haftada** qolgan zarbalar billurdan oltin yig'adi.
 - **Do'kon** buyumlari faqat ko'rinish uchun, kuch bermaydi.
 - Holat `S.G` da saqlanadi va zaxira nusxaga kiradi.
+
+**Ovozlar (`www/snd/`)**: `jang.mp3` — kod bilan yozilgan uzluksiz musiqa (30,476 s), `v0–v11.mp3` — 12 maxluqning gapi (sun'iy ovoz), `olga.mp3` — super zarba. 🎵 tugmasi: hammasi → musiqasiz → ovozsiz.
+
+**GitHub Actions** (`.github/workflows/tracker-apk.yml`): har push'da `tests/game.test.js` ishlaydi va APK yig'iladi (Actions → Artifacts). `TRACKER_KEYSTORE_B64` maxfiy kaliti bo'lsa, APK eski ilova ustidan o'rnatiladi.
