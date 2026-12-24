@@ -84,8 +84,9 @@ Asosiy bildirishnomalardan tashqari kuniga 3 ta eslatma (standart 10:00, 14:00, 
 
 - **Zarba faqat hayotdagi ishdan keladi:** minimum — 1, to'liq — 2, qurbaqa +1, ideal kun +1. Yurak (jon) kunlik ovozlardan tiklanadi.
 - **Jang:** belgi yashil joyga kelganda urish aniq zarba beradi (12, oddiysi 10). 3 ta aniq zarbadan keyin super zarba (15). Har ikkinchi zarbadan keyin maxluq hujum qiladi, uni halqa yopilganda to'sish kerak.
-- **Haftalik maxluq:** joni haftalik rejaning 85% iga mos (`reja × 17`). 12 hafta — 12 maxluq, oxirgisi «Eski men». Yengilmagani jazo emas.
-- **G'alabadan keyin va 13-haftada** qolgan zarbalar billurdan oltin yig'adi.
+- **Har kun — bitta hudud:** 7 kun, 7 manzara, har birida o'z maxluqi (joni `kun rejasi × 17`, ya'ni 85%). Hudud kulrang, ishlar bajarilgani sari rangga kiradi. Kelajak kunlari yopiq, o'tgan kunlarda qolgan zarbalarni ishlatsa bo'ladi.
+- **Qora qal'a:** haftaning bosh maxluqi. Ozod hudud 3 zarba, minimum bajarilgan kun 1 zarba beradi; rejali kunlarning ~70% i ozod bo'lsa yetadi. 12 hafta — 12 bosh maxluq, 13-hafta — tiklanish.
+- **Poyga:** haftalik reja foizi bo'yicha o'tgan haftadagi o'zingiz (soya) bilan; o'tgan hafta bo'lmasa — 85% maqsad. O'zib ketsangiz, haftada bir marta 60 oltin. Orqada qolish jazosiz.
 - **Do'kon** buyumlari faqat ko'rinish uchun, kuch bermaydi.
 - Holat `S.G` da saqlanadi va zaxira nusxaga kiradi.
 
