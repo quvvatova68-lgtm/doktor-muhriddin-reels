@@ -111,6 +111,7 @@ label{display:block;color:var(--mut);font-size:12.5px;margin:10px 0 5px}
 .seg{display:flex;background:var(--card2);border-radius:13px;padding:4px;border:1px solid var(--line)}.seg button{flex:1;background:none;border:0;color:var(--mut);padding:8px;border-radius:10px;font:500 13px var(--b)}.seg button.on{background:var(--card3);color:var(--tx);box-shadow:0 2px 8px -2px #000}
 .mini{min-width:34px;height:34px;border-radius:11px;border:1px solid var(--line2);background:var(--card2);color:var(--tx);font-size:14px;padding:0 6px;flex:none;transition:transform .12s}
 .mini.on{background:#3ddc9722;border-color:var(--ok)}
+.prb{display:inline-block;min-width:18px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;text-align:center;background:var(--card2);border:1px solid var(--line2);vertical-align:1px}
 .pr{font-weight:800;font-family:var(--h)}.prA{color:#ff8a80;border-color:#ff6b6b66}.prB{color:var(--acc)}.prC{color:var(--blue)}.prD,.prE{color:var(--mut)}
 .frog{background:linear-gradient(135deg,#3ddc971f,#161922 70%);border:1px solid #3ddc9740}
 .qbtn{display:flex;gap:6px}.qbtn button{flex:1;padding:10px 0;border-radius:11px;border:1px solid var(--line2);background:var(--card2);color:var(--tx);font:500 14px var(--b)}
@@ -455,43 +456,60 @@ function rToday(){
   let plan=0,done=0;for(const {x} of ts){plan++;done+=score(x.d[i])}
   const ws=weekStat(w,i);
   const qt=QUOTES[dayHash(key)%QUOTES.length],vt=votesOn(key),tv=votesTotal(),lv=level(tv);
-  let h=`<div class="card quote"><div class="q">«${esc(qt[0])}»</div>${qt[1]?`<div class="a">— ${esc(qt[1])}</div>`:''}<div class="ctx">${esc(ctxLine())}</div></div>`;
-  h+=askCards();
-  h+=`<div class="card row">${ring(plan?done/plan:0)}<div class="sp"><b>Bugun: ${done%1?done.toFixed(1):done} / ${plan}</b>
-    <div class="mut sm">Hafta bahosi (bugungacha): <b style="color:${ws.pct==null?'inherit':ws.pct>=.85?'var(--ok)':'var(--acc)'}">${ws.pct==null?'—':Math.round(ws.pct*100)+'%'}</b> · maqsad 85%</div>
-    <div class="sm" style="margin-top:6px">🗳 Bugun <b>${vt}</b> ta ovoz · ${lv.n}-daraja «${lv.name}»</div><div class="lvl"><i style="width:${lv.p*100}%"></i></div></div></div>`;
-  // kunlik maqsadlar
-  if(AS().goal==='write')h+=o.goals?`<div class="card row" onclick="goalsForm('${key}')" style="cursor:pointer"><span style="font-size:22px">✍️</span><div class="sp"><b>Kunlik maqsadlar yozildi ✓</b><div class="mut sm">${esc(o.goals.split('\n')[0]).slice(0,80)}${o.goals.includes('\n')?' …':''}</div></div></div>`
-    :`<div class="card ask" onclick="goalsForm('${key}')"><span style="font-size:24px">✍️</span><div class="sp"><b>Bugungi maqsadlarni yozish</b><div class="mut sm">Treysi usuli: «Men…» bilan, 3–10 ta</div></div><span class="b sm">Yozish</span></div>`;
-  else h+=o.gRead?`<div class="card row" onclick="reviewGoals()" style="cursor:pointer"><span style="font-size:22px">🎯</span><div class="sp"><b>Maqsadlar ko'rib chiqildi ✓</b><div class="mut sm">${esc(goalLine())}</div></div><span class="mut">›</span></div>`
-    :`<div class="card ask" onclick="reviewGoals()"><span style="font-size:24px">🎯</span><div class="sp"><b>Kunlik ko'rib chiqish</b><div class="mut sm">12 haftalik maqsadlar va bugungi reja — 30 soniya</div></div><span class="b sm">Ko'rish</span></div>`;
-  // qurbaqa
+  // 1) natija
+  let h=`<div class="card row">${ring(plan?done/plan:0)}<div class="sp"><b>Bugun: ${done%1?done.toFixed(1):done} / ${plan}</b>
+    <div class="mut sm">Hafta: <b style="color:${ws.pct==null?'inherit':ws.pct>=.85?'var(--ok)':'var(--acc)'}">${ws.pct==null?'—':Math.round(ws.pct*100)+'%'}</b> · maqsad 85%</div>
+    <div class="sm" style="margin-top:6px">🗳 ${vt} ovoz · ${lv.n}-daraja «${lv.name}»</div><div class="lvl"><i style="width:${lv.p*100}%"></i></div></div></div>`;
+  // 2) faqat BITTA keyingi qadam
+  h+=nextStep(key,o,plan,hr);
+  // 3) qurbaqa
   const fr=o.frog&&ts.find(z=>z.x.id===o.frog);
   if(fr){const x=fr.x;h+=`<div class="card frog"><h3>🐸 Bugungi qurbaqa${x.d[i]===2?' — yeyildi! 🎉':''}</h3><div class="task" style="border:0;padding-top:0">
-      <button class="st s${x.d[i]}" onclick="cycle(${w},${fr.gi},${fr.ti},${i})">${x.d[i]===2?'✓':''}</button><div class="sp"><b>${esc(x.n)}</b><div class="mut sm">${x.d[i]===2?'Kunning eng og\'ir ishi bajarildi — qolgani oson.':'Boshqa hech narsadan oldin shuni qiling. Tugatmaguncha to\'xtamang.'}</div></div>
+      <button class="st s${x.d[i]}" onclick="cycle(${w},${fr.gi},${fr.ti},${i})">${x.d[i]===2?'✓':''}</button><div class="sp"><b>${esc(x.n)}</b><div class="mut sm">${x.d[i]===2?'Kunning eng og\'ir ishi bajarildi — qolgani oson.':'Boshqa hech narsadan oldin shuni qiling.'}</div></div>
       <button class="mini" onclick="startPomoFor('${x.id}')">🍅</button></div></div>`}
-  else if(plan)h+=`<div class="banner good">🐸 <b>Qurbaqani tanlang</b>: bugungi eng qiyin va eng muhim ish qaysi? Vazifa yonidagi 🐸 ni bosing va kunni shundan boshlang.</div>`;
-  if(hr>=18&&!(S.D[dayKey(1)]&&S.D[dayKey(1)].planned))h+=`<div class="banner warn">🌙 Kechqurun — ertangi kunni rejalash vaqti (ABCDE + qurbaqa). <button class="b sm" onclick="planTomorrow()">Rejalash</button></div>`;
-  {const isc=idealScore(key);h+=`<div class="card row" style="cursor:pointer" onclick="idealSub='kun';idealDay=null;go('ideal')"><span style="font-size:22px">✦</span><div class="sp"><b>Ideal kun: ${isc.total}%</b><div class="mut sm">${S.H[key]&&sleepHours(S.H[key])!=null?'Uyqu '+sleepHours(S.H[key]).toFixed(1)+' soat · ':'Uyqu kiritilmagan · '}sport ${exMin(S.H[key])} daq · suv ${(S.H[key]&&S.H[key].water)||0}/${S.HS.water}</div></div><span class="mut">›</span></div>`}
-  h+=banners(w);
-  // vazifalar: ustuvorlik bo'yicha
+  // 4) vazifalar
   const rank=x=>x.pr?PR.indexOf(x.pr):5;
   let body='';
   for(const [gi,g] of ensureWeek(w).goals.entries()){
     const list=ts.filter(z=>z.gi===gi).sort((a,b)=>rank(a.x)-rank(b.x));if(!list.length)continue;
     body+=`<div class="card"><h3><span class="dot" style="background:${g.c}"></span>${esc(g.n)}</h3>`;
-    for(const {x,ti} of list)
+    for(const {x,ti} of list){const sub=[tgt(x)?'🍅 '+pomoCount(key,x.id)+'/'+tgt(x):'',x.d[i]===2?'Bajarildi':x.d[i]===1?'Qisman':''].filter(Boolean).join(' · ');
       body+=`<div class="task" style="${x.pr==='E'?'opacity:.55':''}"><button class="st s${x.d[i]}" onclick="cycle(${w},${gi},${ti},${i})">${x.d[i]===2?'✓':''}</button>
-        <div class="sp">${esc(x.n)}<div class="mut sm">${tgt(x)?'🍅 '+pomoCount(key,x.id)+' / '+tgt(x)+' · ':''}${x.d[i]===2?'Bajarildi':x.d[i]===1?'Qisman':'Bosing: qisman → to\'liq'}${x.pr==='E'?' · E: olib tashlashni o\'ylang':x.pr==='D'?' · D: topshirsa bo\'ladimi?':''}</div></div>
-        <button class="mini pr pr${x.pr}" title="ABCDE" onclick="cyclePr('${x.id}')">${x.pr||'–'}</button>
-        <button class="mini ${o.frog===x.id?'on':''}" title="Qurbaqa" onclick="setFrog('${key}','${x.id}')">🐸</button>
-        <button class="mini" title="Pomidor" onclick="startPomoFor('${x.id}')">🍅</button></div>`;
+        <div class="sp" onclick="taskMenu('${key}','${x.id}')" style="cursor:pointer">${o.frog===x.id?'🐸 ':''}${x.pr?`<span class="prb pr${x.pr}">${x.pr}</span> `:''}${esc(x.n)}${sub?`<div class="mut sm">${sub}</div>`:''}</div>
+        <button class="mini" title="Amallar" aria-label="Amallar" onclick="taskMenu('${key}','${x.id}')">⋯</button></div>`}
     body+='</div>';
   }
   if(!plan)body='<div class="card mut">Bugunga reja yo\'q. «Hafta» bo\'limida taktika qo\'shing.</div>';
-  else body+=`<div class="mut sm" style="padding:0 4px 8px">A–E: Treysining ABCDE usuli (bosib almashtiring). A vazifalar tugamaguncha B ga o'tmang. Kechqurun: <a href="#" onclick="planTomorrow();return false" style="color:var(--blue)">ertangi kunni rejalash</a>.</div>`;
-  $('#app').innerHTML=h+body;
+  else body+=`<div class="mut sm" style="padding:0 4px 12px">Doirachani bosing: 1 marta — qisman, 2 marta — bajarildi. Vazifa nomini yoki ⋯ ni bosing: qurbaqa, ustuvorlik (ABCDE), pomidor.</div>`;
+  // 5) qo'shimcha: ideal kun, eslatmalar, iqtibos — pastda
+  let tail='';
+  {const isc=idealScore(key);tail+=`<div class="card row" style="cursor:pointer" onclick="idealSub='kun';idealDay=null;go('ideal')"><span style="font-size:22px">✦</span><div class="sp"><b>Ideal kun: ${isc.total}%</b><div class="mut sm">${S.H[key]&&sleepHours(S.H[key])!=null?'Uyqu '+sleepHours(S.H[key]).toFixed(1)+' soat · ':'Uyqu kiritilmagan · '}sport ${exMin(S.H[key])} daq · suv ${(S.H[key]&&S.H[key].water)||0}/${S.HS.water}</div></div><span class="mut">›</span></div>`}
+  tail+=banners(w);
+  tail+=`<div class="card quote"><div class="q">«${esc(qt[0])}»</div>${qt[1]?`<div class="a">— ${esc(qt[1])}</div>`:''}<div class="ctx">${esc(ctxLine())}</div></div>`;
+  $('#app').innerHTML=h+body+tail;
 }
+/* Bugun sahifasida faqat bitta, hozir eng kerakli qadam ko'rsatiladi */
+function nextStep(key,o,plan,hr){
+  const card=(ic,t,sub,btn,fn)=>`<div class="card ask" onclick="${fn}"><span style="font-size:26px">${ic}</span><div class="sp"><b>${t}</b><div class="mut sm">${sub}</div></div><span class="b sm">${btn}</span></div>`;
+  const a=askCards(true);if(a)return a;
+  if(AS().goal==='write'&&!o.goals)return card('✍️','Bugungi maqsadlarni yozish','«Men…» bilan, 3–10 ta','Yozish',`goalsForm('${key}')`);
+  if(AS().goal!=='write'&&!o.gRead)return card('🎯','Kunlik ko\'rib chiqish','12 haftalik maqsadlar va bugungi reja — 30 soniya','Ko\'rish','reviewGoals()');
+  if(plan&&!o.frog)return card('🐸','Qurbaqani tanlang','Bugungi eng qiyin, eng muhim ish qaysi? Vazifani bosing → «Qurbaqa»','Tanlash',`frogPick('${key}')`);
+  if(hr>=18&&!(S.D[dayKey(1)]&&S.D[dayKey(1)].planned))return card('🌙','Ertangi kunni rejalash','ABCDE va ertangi qurbaqa — 2 daqiqa','Rejalash','planTomorrow()');
+  return '';
+}
+function frogPick(key){const ts=tasksOn(key);if(!ts.length)return;
+  modal(`<h3>🐸 Bugungi qurbaqa</h3><div class="mut sm" style="margin-bottom:10px">Eng qiyin va eng muhim ishni tanlang — kunni shundan boshlaysiz.</div>${ts.map(({x})=>`<button class="b" style="display:block;width:100%;text-align:left;margin-bottom:8px" data-id="${x.id}">${esc(x.n)}</button>`).join('')}`,
+  (box,close)=>box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{close();setFrog(key,b.dataset.id)}))}
+function taskMenu(key,id){const x=findAny(id);if(!x)return;const o=S.D[key]||{};
+  modal(`<h3>${esc(x.n)}</h3>
+    <div class="mut sm" style="margin:4px 0 8px">Ustuvorlik (Treysi ABCDE)</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${PR.map(p=>`<button class="mini pr pr${p} ${x.pr===p?'on':''}" data-pr="${p}" style="min-width:44px;height:40px">${p}</button>`).join('')}<button class="mini" data-pr="" style="height:40px">yo'q</button></div>
+    <div class="mut sm" id="prh" style="margin:6px 0 12px;min-height:16px">${x.pr?PR_HINT[x.pr]:'A — eng muhim … E — olib tashlasa bo\'ladi'}</div>
+    <button class="b" id="fg" style="display:block;width:100%;margin-bottom:8px">${o.frog===id?'🐸 Qurbaqani bekor qilish':'🐸 Bugungi qurbaqa qilish'}</button>
+    <button class="b pri" id="pm" style="display:block;width:100%">🍅 Pomidor boshlash</button>`,
+  (box,close)=>{box.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{setPr(id,b.dataset.pr);save();close();render();if(b.dataset.pr)toast(PR_HINT[b.dataset.pr])});
+    box.querySelector('#fg').onclick=()=>{close();setFrog(key,id)};box.querySelector('#pm').onclick=()=>{close();startPomoFor(id)}})}
 function cycle(w,gi,ti,i){const b=snap();const t=S.W[w].goals[gi].ts[ti];t.d[i]=(t.d[i]+1)%3;save();render();if(navigator.vibrate)navigator.vibrate(12);checkWins(b)}
 
 /* ====== HAFTA ====== */
@@ -639,14 +657,14 @@ function rStats(){
   const wl=sc.filter(x=>x.w<=cw).reverse();
   h+=`<div class="card"><h3>📝 Haftalik xulosalar (WAM)</h3>${wl.length?wl.map(x=>{const R=S.R[x.w];return`<div class="tx" style="cursor:pointer" onclick="wamForm(${x.w})"><span class="pill" style="min-width:44px;text-align:center">${x.j+1}-h</span>
       <span class="sp sm">${R&&R.saved?esc(R.next?'🎯 '+R.next:(R.ok||'Yozilgan')):'<span class="mut">Yozilmagan — bosing</span>'}</span><b style="color:${col(x.pct)}">${x.pct==null?'—':Math.round(x.pct*100)+'%'}</b></div>`}).join(''):'<div class="mut sm">Hali hafta o\'tmagan.</div>'}</div>`;
-  h+=`<div class="card"><h3>🏁 13-hafta: sikl xulosasi</h3><div class="mut sm">${C.review?esc(C.review):'12 hafta tugagach: natijani baholang, yutuqlarni nishonlang, keyingi 12 haftaning maqsadlarini yozing. Yangi sikl xulosa haftasidan keyin avtomatik boshlanadi, taktikalar ko\'chib o\'tadi.'}</div>
+  if(C.review||cyc(Math.max(0,weekIdx(todayD()))).k>=10)h+=`<div class="card"><h3>🏁 13-hafta: sikl xulosasi</h3><div class="mut sm">${C.review?esc(C.review):'12 hafta tugagach: natijani baholang, yutuqlarni nishonlang, keyingi 12 haftaning maqsadlarini yozing. Yangi sikl xulosa haftasidan keyin avtomatik boshlanadi, taktikalar ko\'chib o\'tadi.'}</div>
     <div class="row" style="margin-top:8px"><button class="b" onclick="cycleReview(${c})">${C.review?'Tahrirlash':'Xulosa yozish'}</button></div></div>`;
   const fs=frogStats(30),gd=Object.keys(S.D).filter(k=>k>=dayKey(-30)&&k<=dayKey(0)&&(S.D[k].goals||S.D[k].gRead)).length;
   h+=`<div class="card"><h3>🐸 Brayan Treysi odatlari (30 kun)</h3>
     <div class="row sm" style="margin:6px 0"><span class="sp">Qurbaqa yeyilgan kunlar</span><b>${fs.ok} / ${fs.set}</b></div>
     <div class="row sm" style="margin:6px 0"><span class="sp">Maqsadlar ko'rib chiqilgan kunlar</span><b>${gd} / 30</b></div>
     <div class="mut sm">Qurbaqa har kuni tanlanib, birinchi bo'lib bajarilsa — kun yutilgan hisoblanadi.</div></div>`;
-  h+=statsDetail();
+  {const d=statsDetail();if(d)h+=`<details class="more" style="margin-top:14px"><summary>▸ Batafsil statistika</summary>${d}</details>`}
   $('#app').innerHTML=h;
 }
 function ensureC(c){return S.C[c]||(S.C[c]={goals:{},review:''})}
@@ -687,7 +705,7 @@ function statsDetail(){
   const ws=[];for(let w=0;w<=last;w++){const s=weekStat(w,w===cw?dayIdx(todayD()):6);if(s.plan)ws.push({w,...s})}
   if(!ws.length)return '';
   const show=ws.slice(-12);
-  let h='<h3 class="mut sm" style="margin:18px 4px 8px">Batafsil statistika (barcha haftalar)</h3>';
+  let h='';
   // reja hajmi va natija
   h+=`<div class="card"><h3>Reja hajmi va natija</h3>${show.map(s=>`<div class="row sm" style="margin:5px 0"><span style="width:76px" class="mut">${cyc(s.w).c+1}·${cyc(s.w).k+1}-hafta</span>
      <div class="sp bar"><i style="width:${Math.min(100,s.plan/Math.max(...show.map(x=>x.plan))*100)}%;background:#4a5163"></i></div><span style="width:70px;text-align:right">${s.done%1?s.done.toFixed(1):s.done}/${s.plan}</span></div>`).join('')}
@@ -803,8 +821,16 @@ function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)
   if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}
 /* Ilova yopiq bo'lsa ham vaqt tugaganda xabar chiqishi uchun (APK ichida Capacitor plagini orqali) */
 const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
-async function notifySchedule(at,title,body){const ln=LN();if(!ln)return;try{await ln.requestPermissions();await ln.cancel({notifications:[{id:7}]});
-  await ln.schedule({notifications:[{id:7,title,body,schedule:{at:new Date(at),allowWhileIdle:true}}]})}catch(e){console.warn(e)}}
+/* Bildirishnoma tayyorligi: ruxsatni faqat bir marta so'raydi, sozlama oynasini o'zi ochmaydi */
+const NCH='odat_loud';
+async function lnReady(){const ln=LN();if(!ln)return null;try{let p=await ln.checkPermissions();
+  if(p.display==='prompt'||p.display==='prompt-with-rationale')p=await ln.requestPermissions();if(p.display!=='granted')return null;
+  if(!lnReady.ch&&ln.createChannel){try{await ln.createChannel({id:NCH,name:'Eslatmalar',description:'Ertalab, kechqurun va kun davomidagi eslatmalar',importance:5,visibility:1,vibration:true,sound:'odat_chime.wav'})}catch(e){}lnReady.ch=1}
+  let exact=true;if(ln.checkExactNotificationSetting){try{exact=(await ln.checkExactNotificationSetting()).exact_alarm==='granted'}catch(e){}}
+  return{ln,exact}}catch(e){console.warn(e);return null}}
+const nOpt=(r,n)=>({...n,channelId:NCH,sound:'odat_chime.wav',isExactNotification:r.exact});
+async function notifySchedule(at,title,body){const r=await lnReady();if(!r)return;try{await r.ln.cancel({notifications:[{id:7}]});
+  await r.ln.schedule({notifications:[nOpt(r,{id:7,title,body,schedule:{at:new Date(at),allowWhileIdle:true}})]})}catch(e){console.warn(e)}}
 async function notifyCancel(){const ln=LN();if(ln)try{await ln.cancel({notifications:[{id:7}]})}catch(e){}}
 function pomoStart(){const t=T();if(t.end)return;t.end=Date.now()+t.remain;save();
   notifySchedule(t.end,t.mode==='work'?'🍅 Pomidor tugadi!':'⏰ Tanaffus tugadi',t.mode==='work'?'Dam oling.':'Ishga qayting.');pomoLoop();render()}
@@ -1100,12 +1126,12 @@ function startEvening(key){
   wizard(isT?'Kechki savollar':human(d)+' — to\'ldirish',st,()=>{o.pmDone=true;save();render();checkWins(b)});
 }
 function missedYesterday(){const y=dayKey(-1),o=S.D[y]||{};if(o.pmDone)return false;const ts=tasksOn(y);if(!ts.length)return false;const i=dayIdx(parseD(y));return ts.every(z=>!z.x.d[i])}
-function askCards(){const k=dayKey(0),o=S.D[k]||{},hr=new Date().getHours();let h='';
-  if(false)h+=`<div class="card ask" onclick="startEvening(dayKey(-1))"><span style="font-size:26px">📅</span><div class="sp"><b>Kecha to'ldirilmagan</b><div class="mut sm">Ilova so'raydi, siz bosasiz — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
-  if(!o.amDone&&hr>=4&&hr<14)h+=`<div class="card ask" onclick="startMorning()"><span style="font-size:26px">☀️</span><div class="sp"><b>Ertalabki savollar</b><div class="mut sm">Uyqu, energiya, qurbaqa, maqsadlar — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
-  if(!o.pmDone&&hr>=17)h+=`<div class="card ask" onclick="startEvening()"><span style="font-size:26px">🌙</span><div class="sp"><b>Kechki savollar</b><div class="mut sm">Kunni yakunlash va ertangi qurbaqa — 2 daqiqa</div></div><span class="b sm">Boshlash</span></div>`;
-  if(!o.finDone&&finTime())h+=`<div class="card ask" onclick="startMoney()"><span style="font-size:26px">💸</span><div class="sp"><b>Bugungi xarajatlar</b><div class="mut sm">Pul qayerga ketdi? — 1 daqiqa</div></div><span class="b sm">Kiritish</span></div>`;
-  return h}
+function askCards(one){const k=dayKey(0),o=S.D[k]||{},hr=new Date().getHours();const L=[];
+  if(false)L.push(`<div class="card ask" onclick="startEvening(dayKey(-1))"><span style="font-size:26px">📅</span><div class="sp"><b>Kecha to'ldirilmagan</b><div class="mut sm">Ilova so'raydi, siz bosasiz — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`);
+  if(!o.amDone&&hr>=4&&hr<14)L.push(`<div class="card ask" onclick="startMorning()"><span style="font-size:26px">☀️</span><div class="sp"><b>Ertalabki savollar</b><div class="mut sm">Uyqu, energiya, qurbaqa, maqsadlar — 1 daqiqa</div></div><span class="b sm">Boshlash</span></div>`);
+  if(!o.pmDone&&hr>=17)L.push(`<div class="card ask" onclick="startEvening()"><span style="font-size:26px">🌙</span><div class="sp"><b>Kechki savollar</b><div class="mut sm">Kunni yakunlash va ertangi qurbaqa — 2 daqiqa</div></div><span class="b sm">Boshlash</span></div>`);
+  if(!o.finDone&&finTime())L.push(`<div class="card ask" onclick="startMoney()"><span style="font-size:26px">💸</span><div class="sp"><b>Bugungi xarajatlar</b><div class="mut sm">Pul qayerga ketdi? — 1 daqiqa</div></div><span class="b sm">Kiritish</span></div>`);
+  return one?(L[0]||''):L.join('')}
 function autoAsk(){if(!AS().auto||document.querySelector('.wiz,.modal'))return;const k=dayKey(0),o=D(k),hr=new Date().getHours();
   if(hr>=4&&hr<12&&!o.amDone&&!o.amAuto){o.amAuto=1;save();return startMorning()}
   if(hr>=19&&!o.pmDone&&!o.pmAuto){o.pmAuto=1;save();return startEvening()}
@@ -1165,23 +1191,21 @@ function remNotifs(){if(!AS().rem)return[];const out=[],now=Date.now(),rt=AS().r
 
 /* APK: har kuni belgilangan vaqtda bildirishnoma (ilova yopiq bo'lsa ham) */
 async function scheduleDaily(){const ln=LN();if(!ln)return;try{await ln.cancel({notifications:[11,12,13,14,21,22,23,24,25,26,27,28,29].map(id=>({id}))});if(!AS().notify)return;
-  const perm=await ln.requestPermissions();if(perm.display!=='granted')return;
+  const r=await lnReady();if(!r)return;
   const hm=t=>{const[a,b]=t.split(':').map(Number);return{hour:a,minute:b}},same=(AS().fin||'21:00')===AS().pm;
   await ln.schedule({notifications:[
     {id:11,title:'☀️ Xayrli tong!',body:'1 daqiqalik ertalabki savollar: uyqu, energiya va bugungi qurbaqa.',schedule:{on:hm(AS().am),allowWhileIdle:true},extra:{flow:'am'}},
     ...(same?[{id:12,title:'🌙 Kun yakuni',body:'3 daqiqa: nima bajarildi, ertangi qurbaqa va bugungi xarajatlar.',schedule:{on:hm(AS().pm),allowWhileIdle:true},extra:{flow:'day'}}]
      :[{id:12,title:'🌙 Kunni yakunlaymiz',body:'2 daqiqa: nima bajarildi, ertangi qurbaqa qaysi?',schedule:{on:hm(AS().pm),allowWhileIdle:true},extra:{flow:'pm'}},
        {id:14,title:'💸 Bugungi xarajatlar',body:'1 daqiqa: bugun pul nimalarga ketdi? Kiritib qo\'ying.',schedule:{on:hm(AS().fin||'21:00'),allowWhileIdle:true},extra:{flow:'fin'}}]),
-    {id:13,title:'📝 Haftalik xulosa kuni',body:'Bugun yakshanba — hafta bahoyingiz va keyingi haftaning fokusi.',schedule:{on:{weekday:1,hour:18,minute:0},allowWhileIdle:true},extra:{flow:'pm'}},...remNotifs()]})}catch(e){console.warn(e)}}
+    {id:13,title:'📝 Haftalik xulosa kuni',body:'Bugun yakshanba — hafta bahoyingiz va keyingi haftaning fokusi.',schedule:{on:{weekday:1,hour:18,minute:0},allowWhileIdle:true},extra:{flow:'wam'}},...remNotifs()].map(n=>nOpt(r,n))})}catch(e){console.warn(e)}}
 function initNotifyTap(){const ln=LN();if(!ln||!ln.addListener)return;ln.addListener('localNotificationActionPerformed',e=>{const f=e&&e.notification&&e.notification.extra&&e.notification.extra.flow;
-  setTimeout(()=>{if(document.querySelector('.wiz'))return;if(f==='am')startMorning();else if(f==='pm')startEvening();else if(f==='fin')startMoney();else if(f==='day')startDayEnd();else if(f==='rem')go('today')},300)})}
+  setTimeout(()=>{if(document.querySelector('.wiz'))return;if(f==='am')startMorning();else if(f==='pm')startEvening();else if(f==='fin')startMoney();else if(f==='day')startDayEnd();else if(f==='rem')go('today');else if(f==='wam')go('week')},300)})}
 
 /* ====== SOZLAMALAR ====== */
 function rSet(){
   setHead('Sozlamalar','Import, eksport, hisoblar');
-  let h=`<div class="card"><h3>Eski ilovadan import</h3><div class="mut sm">Eski ilovaning JSON eksportini shu yerga joylang (Telegramdan bo'lib-bo'lib kelgan bo'lsa, «[sana] ism:» qatorlari avtomatik olib tashlanadi). Bir xil nomli takror vazifalar birlashtiriladi.</div>
-    <textarea id="imp" placeholder='{"w":9,"W":[...]}'></textarea>
-    <div class="row" style="margin-top:8px"><label class="b" style="margin:0;color:var(--tx)">📂 Fayl<input type="file" accept=".json,.txt,application/json,text/plain" id="impf" style="display:none"></label><span class="sp"></span><button class="b pri" onclick="doImport()">Import qilish</button></div></div>`;
+  let h=`<div class="card"><h3>🔔 Bildirishnomalar holati</h3><div id="nst" class="sm">Tekshirilmoqda…</div></div>`;
   h+=`<div class="card"><h3>🔔 Ilova o'zi so'rasin</h3>
     <label style="display:flex;align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" style="width:auto" ${AS().auto?'checked':''} onchange="AS().auto=this.checked;save()"> Ilovani ochganda savollarni o'zi boshlasin (ertalab, 19:00 dan keyin va moliya vaqtida — kuniga bir marta)</label>
     <label style="display:flex;align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" style="width:auto" ${AS().notify?'checked':''} onchange="AS().notify=this.checked;save();scheduleDaily()"> Bildirishnoma yuborsin (APK'da)</label>
@@ -1192,6 +1216,9 @@ function rSet(){
     <label style="display:flex;align-items:center;gap:8px;color:var(--tx)"><input type="checkbox" style="width:auto" ${AS().rem?'checked':''} onchange="AS().rem=this.checked;save();scheduleDaily()"> Kuniga 3 marta eslatib tursin</label>
     <div class="row">${rt.map((t,j)=>`<div class="sp"><label>${['Ertalab','Tush','Kech'][j]}</label><input type="time" value="${t}" onchange="(AS().rt=AS().rt||[...AS_DEF.rt])[${j}]=this.value||AS_DEF.rt[${j}];save();scheduleDaily()"></div>`).join('')}</div>
     <div class="mut sm" style="margin-top:8px">Matn holatingizga qarab tuziladi: ertalab — qurbaqa, tushda — necha ish bajarildi va keyingi pomidor, kechqurun — qolgan ishlar. Reja to'liq bajarilgan bo'lsa — tabrik.</div></div>`}
+  h+=`<div class="card"><h3>Eski ilovadan import</h3><div class="mut sm">Eski ilovaning JSON eksportini shu yerga joylang (Telegramdan bo'lib-bo'lib kelgan bo'lsa, «[sana] ism:» qatorlari avtomatik olib tashlanadi). Bir xil nomli takror vazifalar birlashtiriladi.</div>
+    <textarea id="imp" placeholder='{"w":9,"W":[...]}'></textarea>
+    <div class="row" style="margin-top:8px"><label class="b" style="margin:0;color:var(--tx)">📂 Fayl<input type="file" accept=".json,.txt,application/json,text/plain" id="impf" style="display:none"></label><span class="sp"></span><button class="b pri" onclick="doImport()">Import qilish</button></div></div>`;
   h+=`<div class="card"><h3>Zaxira nusxa (eksport)</h3><div class="mut sm">Telefon almashtirganda yoki ilovani o'chirib-qo'yganda ma'lumot yo'qolmasligi uchun haftada bir nusxa oling.</div>
     <div class="row" style="margin-top:8px"><button class="b sp" onclick="doCopy()">📋 Nusxa olish</button><button class="b sp" onclick="doShare()">📤 Ulashish / saqlash</button></div></div>`;
   h+=`<div class="card"><h3>Hisoblarning boshlang'ich qoldig'i</h3>${S.F.acc.map((a,i)=>`<label>${a.ic} ${esc(a.n)}</label><input type="number" inputmode="numeric" value="${a.b||''}" placeholder="0" onchange="S.F.acc[${i}].b=Math.round(Number(this.value)||0);save();toast('Saqlandi')">`).join('')}</div>`;
@@ -1200,7 +1227,22 @@ function rSet(){
     <div class="mut sm" style="text-align:center">Ma'lumotlar faqat shu telefonda saqlanadi. Internet kerak emas.</div>`;
   $('#app').innerHTML=h;
   $('#impf').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('#imp').value=t;toast('Fayl o\'qildi — «Import qilish»ni bosing')})};
+  nStatus();
 }
+/* Sozlamalarda: bildirishnoma ruxsatlari holati va sinov */
+async function nStatus(){const el=$('#nst');if(!el)return;const ln=LN();
+  if(!ln){el.innerHTML='<span class="mut">Bu yerda (brauzerda) bildirishnoma yo\'q — telefondagi ilovada ishlaydi.</span>';return}
+  let d='?',x='?';try{d=(await ln.checkPermissions()).display}catch(e){}try{if(ln.checkExactNotificationSetting)x=(await ln.checkExactNotificationSetting()).exact_alarm}catch(e){}
+  const okD=d==='granted',okX=x==='granted';
+  const line=(ok,t,btn)=>`<div class="row" style="margin:6px 0"><span style="font-size:18px">${ok?'✅':'⚠️'}</span><div class="sp">${t}</div>${ok?'':btn}</div>`;
+  el.innerHTML=line(okD,'Bildirishnomaga ruxsat',`<button class="b sm" onclick="nAskDisplay()">Ruxsat</button>`)
+   +line(okX,'Aniq vaqtda chiqishi<div class="mut sm">«Signallar va eslatmalar» ruxsati</div>',`<button class="b sm" onclick="nAskExact()">Yoqish</button>`)
+   +`<div class="mut sm" style="margin:6px 0 10px">${okD&&okX?'Hammasi joyida. Ovoz baland chiqishi uchun telefonda «Bildirishnoma» ovoz balandligini ko\'taring. Kechiksa — shu ilova uchun batareya tejashni «Cheklovsiz» qiling.':'⚠️ belgili ruxsatni yoqing — aks holda eslatmalar chiqmasligi yoki kechikishi mumkin.'}</div>
+   <button class="b" style="width:100%" onclick="nTest()">🔔 Sinab ko'rish (10 soniyadan keyin)</button>`}
+async function nAskDisplay(){const ln=LN();if(!ln)return;try{const p=await ln.requestPermissions();if(p.display!=='granted')info('Ruxsat berilmagan. Telefon sozlamalari → Ilovalar → Odat va Moliya → Bildirishnomalar bo\'limida yoqing.');await scheduleDaily()}catch(e){}nStatus()}
+async function nAskExact(){const ln=LN();if(!ln||!ln.changeExactNotificationSetting)return;try{await ln.changeExactNotificationSetting();await scheduleDaily()}catch(e){}nStatus()}
+async function nTest(){const r=await lnReady();if(!r)return info('Avval bildirishnomaga ruxsat bering.');
+  try{await r.ln.schedule({notifications:[nOpt(r,{id:9,title:'🔔 Sinov',body:'Bildirishnomalar ishlayapti! Eslatmalar shu ko\'rinishda keladi.',schedule:{at:new Date(Date.now()+10000),allowWhileIdle:true}})]});toast('10 soniyadan keyin chiqadi — ilovani yopib kuting')}catch(e){info('Xato: '+(e&&e.message||e))}}
 function cleanPaste(t){
   // Telegramdan nusxa: "[20.12.2026 11:45] Ism: " sarlavhalari va ular oldidagi qator uzilishini olib tashlaydi
   return t.replace(/\r?\n?\[\d{1,2}\.\d{1,2}\.\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?\][^:\n]*:\s?/g,'').trim();
