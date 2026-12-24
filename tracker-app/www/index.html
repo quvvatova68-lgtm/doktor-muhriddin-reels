@@ -168,6 +168,7 @@ details.more summary::-webkit-details-marker{display:none}
   <button data-t="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>12 hafta</button>
   <button data-t="money"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="3"/><path d="M2.5 10h19M16 14.5h2.5M5 6l9-3 2 3"/></svg>Moliya</button>
 </nav>
+<script src="game.js"></script>
 <script>
 'use strict';
 /* ====== Doimiylar ====== */
@@ -262,7 +263,7 @@ function normalize(x){
   const PS=x.PS||{};
   return {v:2,start:fmt(mondayOf(parseD(x.start))),W:x.W,F:x.F,P:x.P&&typeof x.P==='object'?x.P:{},
     PS:{work:+PS.work||25,brk:+PS.brk||5,long:+PS.long||15,every:+PS.every||4,auto:!!PS.auto},T:x.T||null,
-    V:x.V&&typeof x.V==='object'?{long:x.V.long||'',three:x.V.three||''}:{long:'',three:''},C:x.C&&typeof x.C==='object'?x.C:{},R:x.R&&typeof x.R==='object'?x.R:{},D:x.D&&typeof x.D==='object'?x.D:{},
+    V:x.V&&typeof x.V==='object'?{long:x.V.long||'',three:x.V.three||''}:{long:'',three:''},C:x.C&&typeof x.C==='object'?x.C:{},R:x.R&&typeof x.R==='object'?x.R:{},D:x.D&&typeof x.D==='object'?x.D:{},G:x.G&&typeof x.G==='object'?x.G:{},
     H:x.H&&typeof x.H==='object'?x.H:{},AS:{...AS_DEF,...(x.AS||{})},I:normI(x.I),HS:{...HS_DEF,...(x.HS||{})},_merged:merged};
 }
 function load(){let r=null;try{r=localStorage.getItem(KEY);if(r)return normalize(JSON.parse(r))}catch(e){console.error('load',e);try{if(r)localStorage.setItem(KEY+'_backup_'+Date.now(),r)}catch(_){}}return blank()}
@@ -502,8 +503,8 @@ function rToday(){
   let plan=0,done=0;for(const {x} of ts){plan++;done+=score(x.d[i])}
   const ws=weekStat(w,i);
   const qt=QUOTES[dayHash(key)%QUOTES.length],cb=combo(),vt=Math.round(votesOn(key)*cb.tier.m*(cb.today==='ide'?2:1)),tv=votesTotal()+cb.bonus,lv=level(tv);
-  // 1) natija
-  let h=`<div class="card row">${ring(plan?done/plan:0)}<div class="sp"><b>Bugun: ${done%1?done.toFixed(1):done} / ${plan}</b>
+  // 1) o'yin sahnasi va natija
+  let h=Game.card()+`<div class="card row">${ring(plan?done/plan:0)}<div class="sp"><b>Bugun: ${done%1?done.toFixed(1):done} / ${plan}</b>
     <div class="mut sm">Hafta: <b style="color:${ws.pct==null?'inherit':ws.pct>=.85?'var(--ok)':'var(--acc)'}">${ws.pct==null?'—':Math.round(ws.pct*100)+'%'}</b> · maqsad 85%</div>
     <div class="sm" style="margin-top:6px;cursor:pointer" onclick="comboInfo()">${comboLine(cb)} <span class="mut">ⓘ</span></div>
     <div class="mut sm" style="margin-top:3px">🗳 ${vt} ovoz · ${lv.n}-daraja «${lv.name}»</div><div class="lvl"><i style="width:${lv.p*100}%"></i></div></div></div>`;
@@ -534,7 +535,7 @@ function rToday(){
   tail+=banners(w);
   tail+=identityCard(7);
   tail+=`<div class="card quote"><div class="q">«${esc(qt[0])}»</div>${qt[1]?`<div class="a">— ${esc(qt[1])}</div>`:''}<div class="ctx">${esc(ctxLine())}</div></div>`;
-  $('#app').innerHTML=h+body+tail;
+  $('#app').innerHTML=h+body+tail;Game.mountCard();
 }
 /* Bugun sahifasida faqat bitta, hozir eng kerakli qadam ko'rsatiladi */
 function nextStep(key,o,plan,hr){
@@ -559,7 +560,7 @@ function taskMenu(key,id){const x=findAny(id);if(!x)return;const o=S.D[key]||{};
     <button class="b pri" id="pm" style="display:block;width:100%">🍅 Pomidor boshlash</button>`,
   (box,close)=>{box.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{setPr(id,b.dataset.pr);save();close();render();if(b.dataset.pr)toast(PR_HINT[b.dataset.pr])});
     box.querySelector('#fg').onclick=()=>{close();setFrog(key,id)};box.querySelector('#pm').onclick=()=>{close();startPomoFor(id)}})}
-function cycle(w,gi,ti,i){const b=snap();const t=S.W[w].goals[gi].ts[ti];t.d[i]=(t.d[i]+1)%3;save();render();if(navigator.vibrate)navigator.vibrate(12);checkWins(b)}
+function cycle(w,gi,ti,i){const b=snap(),z=Game.avail();const t=S.W[w].goals[gi].ts[ti];t.d[i]=(t.d[i]+1)%3;save();render();if(navigator.vibrate)navigator.vibrate(12);const zn=Game.avail()-z;if(zn>0)toast('⚔️ +'+zn+' zarba');checkWins(b)}
 
 /* ====== HAFTA ====== */
 function rWeek(){
@@ -1195,7 +1196,7 @@ function askCards(one){const k=dayKey(0),o=S.D[k]||{},hr=new Date().getHours();c
   if(!o.pmDone&&hr>=17)L.push(`<div class="card ask" onclick="startEvening()"><span style="font-size:26px">🌙</span><div class="sp"><b>Kechki savollar</b><div class="mut sm">Kunni yakunlash va ertangi qurbaqa — 2 daqiqa</div></div><span class="b sm">Boshlash</span></div>`);
   if(!o.finDone&&finTime())L.push(`<div class="card ask" onclick="startMoney()"><span style="font-size:26px">💸</span><div class="sp"><b>Bugungi xarajatlar</b><div class="mut sm">Pul qayerga ketdi? — 1 daqiqa</div></div><span class="b sm">Kiritish</span></div>`);
   return one?(L[0]||''):L.join('')}
-function autoAsk(){if(!AS().auto||document.querySelector('.wiz,.modal'))return;const k=dayKey(0),o=D(k),hr=new Date().getHours();
+function autoAsk(){if(!AS().auto||document.querySelector('.wiz,.modal,.game'))return;const k=dayKey(0),o=D(k),hr=new Date().getHours();
   if(hr>=4&&hr<12&&!o.amDone&&!o.amAuto){o.amAuto=1;save();return startMorning()}
   if(hr>=19&&!o.pmDone&&!o.pmAuto){o.pmAuto=1;save();return startEvening()}
   if(finTime()&&!o.finDone&&!o.finAuto){o.finAuto=1;save();return startMoney()}}
@@ -1266,7 +1267,7 @@ async function scheduleDaily(){const ln=LN();if(!ln)return;try{await ln.cancel({
        {id:14,title:'💸 Bugungi xarajatlar',body:'1 daqiqa: bugun pul nimalarga ketdi? Kiritib qo\'ying.',schedule:{on:hm(AS().fin||'21:00'),allowWhileIdle:true},extra:{flow:'fin'}}]),
     {id:13,title:'📝 Haftalik xulosa kuni',body:'Bugun yakshanba — hafta bahoyingiz va keyingi haftaning fokusi.',schedule:{on:{weekday:1,hour:18,minute:0},allowWhileIdle:true},extra:{flow:'wam'}},...remNotifs()].map(n=>nOpt(r,n))})}catch(e){console.warn(e)}}
 function initNotifyTap(){const ln=LN();if(!ln||!ln.addListener)return;ln.addListener('localNotificationActionPerformed',e=>{const f=e&&e.notification&&e.notification.extra&&e.notification.extra.flow;
-  setTimeout(()=>{if(document.querySelector('.wiz'))return;if(f==='am')startMorning();else if(f==='pm')startEvening();else if(f==='fin')startMoney();else if(f==='day')startDayEnd();else if(f==='rem')go('today');else if(f==='wam')go('week')},300)})}
+  setTimeout(()=>{if(document.querySelector('.wiz'))return;Game.close();if(f==='am')startMorning();else if(f==='pm')startEvening();else if(f==='fin')startMoney();else if(f==='day')startDayEnd();else if(f==='rem')go('today');else if(f==='wam')go('week')},300)})}
 
 /* ====== SOZLAMALAR ====== */
 function rSet(){

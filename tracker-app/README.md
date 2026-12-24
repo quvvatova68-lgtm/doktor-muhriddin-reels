@@ -77,3 +77,14 @@ Asosiy bildirishnomalardan tashqari kuniga 3 ta eslatma (standart 10:00, 14:00, 
 - **Boss 👾.** Har bir 12 haftalik maqsadning jon chizig'i bajarilgan taktikalar bilan kamayadi.
 - **Hafta mukofoti 🎁.** 85% uchun oldindan belgilanadi. Ostona o'tilganda «Mukofot ochildi!» chiqadi.
 - **Komboni qutqarish.** Qalqon ishlatilgan kuni «Bugun» sahifasida va 17:30 dagi eslatmada «🛡 Komboni qutqaring!» deb eslatiladi.
+
+## Video o'yin (`www/game.js`)
+
+«Bugun» sahifasining tepasidagi jonli sahna o'yinni ochadi. Hammasi canvas'da chiziladi, ovozlar WebAudio bilan yaratiladi, internet kerak emas.
+
+- **Zarba faqat hayotdagi ishdan keladi:** minimum — 1, to'liq — 2, qurbaqa +1, ideal kun +1. Yurak (jon) kunlik ovozlardan tiklanadi.
+- **Jang:** belgi yashil joyga kelganda urish aniq zarba beradi (12, oddiysi 10). 3 ta aniq zarbadan keyin super zarba (15). Har ikkinchi zarbadan keyin maxluq hujum qiladi, uni halqa yopilganda to'sish kerak.
+- **Haftalik maxluq:** joni haftalik rejaning 85% iga mos (`reja × 17`). 12 hafta — 12 maxluq, oxirgisi «Eski men». Yengilmagani jazo emas.
+- **G'alabadan keyin va 13-haftada** qolgan zarbalar billurdan oltin yig'adi.
+- **Do'kon** buyumlari faqat ko'rinish uchun, kuch bermaydi.
+- Holat `S.G` da saqlanadi va zaxira nusxaga kiradi.
