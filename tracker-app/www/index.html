@@ -249,7 +249,7 @@ function normalize(x){
       if(by.has(k)){const a=by.get(k);const p=fix7(t.p),d=fix7(t.d);
         for(let i=0;i<7;i++){a.p[i]=Math.max(a.p[i],p[i]);a.d[i]=Math.max(a.d[i],d[i])}merged++;continue}
       if(!ids[key])ids[key]=t.id||uid('t');
-      by.set(k,{id:ids[key],n:String(t.n).trim(),p:fix7(t.p),d:fix7(t.d),pr:/^[A-E]$/.test(t.pr)?t.pr:'',pm:Math.max(0,Math.min(20,Math.round(+t.pm||0)))});
+      by.set(k,{id:ids[key],n:String(t.n).trim(),p:fix7(t.p),d:fix7(t.d),pr:/^[A-E]$/.test(t.pr)?t.pr:'',pm:Math.max(0,Math.min(20,Math.round(+t.pm||0))),mn:typeof t.mn==='string'?t.mn.slice(0,60):''});
     }
     return {n:g.n,c:g.c||'#7fb4e8',ts:[...by.values()]};
   })}));
@@ -273,7 +273,7 @@ let S=load();
 function ensureWeek(w){
   while(S.W.length<=w){
     const last=S.W[S.W.length-1]||blank().W[0];
-    S.W.push({goals:last.goals.map(g=>({n:g.n,c:g.c,ts:g.ts.map(t=>({id:t.id,n:t.n,p:[...t.p],d:[0,0,0,0,0,0,0],pr:t.pr||'',pm:t.pm||0}))}))});
+    S.W.push({goals:last.goals.map(g=>({n:g.n,c:g.c,ts:g.ts.map(t=>({id:t.id,n:t.n,p:[...t.p],d:[0,0,0,0,0,0,0],pr:t.pr||'',pm:t.pm||0,mn:t.mn||''}))}))});
   }
   return S.W[w];
 }
@@ -339,6 +339,9 @@ function ring(p){const r=27,c=2*Math.PI*r,v=Math.max(0,Math.min(1,p||0)),g=v>=.8
 function banners(w,limit=1){
   const t=todayD(),cw=weekIdx(t),{c}=cyc(w),top=[],arr=[];
   if(isReview(w))top.push(`<div class="banner good">🏁 <b>Xulosa haftasi.</b> 12 hafta ortda — yutuqlarni nishonlang va keyingi 12 haftani rejalang. <button class="b sm" onclick="cycleReview(${c})">Boshlash</button></div>`);
+  if(w===weekIdx(todayD())&&!isReview(w)){const rw=(S.R[w]||{}).rew,sp=weekStat(w).pct;
+    top.push(rw?`<div class="banner good" onclick="rewardForm(${w})" style="cursor:pointer">🎁 ${sp!=null&&sp>=.85?'<b>Mukofot ochildi!</b>':'85% bo\'lsa:'} <b>${esc(rw)}</b>${sp!=null?' · hozir '+Math.round(sp*100)+'%':''}</div>`
+      :`<div class="banner" style="background:var(--card);border:1px dashed var(--line2);cursor:pointer" onclick="rewardForm(${w})">🎁 Bu hafta 85% uchun mukofot belgilang <span class="mut">›</span></div>`)}
   const focus=S.R[w-1]&&S.R[w-1].next;
   if(focus&&!isReview(w))top.push(`<div class="banner good">🎯 Haftaning fokusi: <b>${esc(focus)}</b></div>`);
   if(w===cw&&dayIdx(t)===6&&!isReview(w)&&!(S.R[w]&&S.R[w].saved))
@@ -390,13 +393,53 @@ function ctxLine(){
   if(yp!=null)return '🌱 Kecha og\'irroq bo\'ldi — bu normal. Faqat ikki kun ketma-ket qoldirmang: bugun hech bo\'lmasa qurbaqani yeng.';
   return hr<12?'☀️ Yangi kun — toza sahifa. Bitta muhim ishdan boshlang.':'✨ Hali kech emas: hozir bitta kichik ishni bajaring.';
 }
-function votesOn(date){let v=0;const d=parseD(date),w=weekIdx(d),i=dayIdx(d);
-  if(w>=0&&S.W[w])for(const g of S.W[w].goals)for(const t of g.ts)if(t.d[i])v++;
-  const h=S.H[date];if(h){v+=Object.values(h.ck||{}).filter(Boolean).length+(h.ex||[]).length+((h.water||0)>=S.HS.water?1:0)}
-  if(S.D[date]&&(S.D[date].goals||S.D[date].gRead))v++;return v}
-function votesTotal(){let v=0;for(const wk of S.W)for(const g of wk.goals)for(const t of g.ts)v+=t.d.filter(Boolean).length;
-  for(const k in S.H){const h=S.H[k];v+=Object.values(h.ck||{}).filter(Boolean).length+(h.ex||[]).length}
-  for(const k in S.D)if(S.D[k].goals||S.D[k].gRead)v++;return v}
+/* ====== KOMBO: minimum + «ikki marta ketma-ket qoldirma» ======
+ Kun natijasi: 'ide' (reja ≥85% — ideal), 'min' (≥50%: har vazifaning minimumi yoki rejaning yarmi), 'no' (kam), 'rest' (reja yo'q).
+ min/ide → kombo +1 va qalqon tiklanadi. 'no' → qalqon bo'lsa, kombo muzlaydi (qalqon ketadi); qalqon yo'q bo'lsa — kombo 0. */
+const TIERS=[{n:66,ic:'💎',name:'Olmos',m:3},{n:21,ic:'⚡',name:'Chaqmoq',m:2},{n:7,ic:'🔥',name:'Olov',m:1.5},{n:3,ic:'🔸',name:'Uchqun',m:1.2},{n:0,ic:'✨',name:'Boshlanish',m:1}];
+function tierOf(n){return TIERS.find(t=>n>=t.n)}
+function nextTier(n){return [...TIERS].reverse().find(t=>t.n>n)}
+function dayStatus(key){const p=dayPctOf(key);if(p==null)return 'rest';return p>=.85?'ide':p>=.5?'min':'no'}
+function combo(){const st=parseD(S.start),t=todayD();let n=0,shield=false,bonus=0,best=0;const hist=[];
+  for(const d=new Date(st);d<t;d.setDate(d.getDate()+1)){const k=fmt(d),s=dayStatus(k);let ev='';
+    if(s==='min'||s==='ide'){n++;shield=true;const m=tierOf(n).m*(s==='ide'?2:1);bonus+=Math.round(votesOn(k)*(m-1));ev='up'}
+    else if(s==='no'){if(shield){shield=false;ev='shield'}else{if(n)ev='break';n=0}}
+    best=Math.max(best,n);hist.push({k,s,n,ev})}
+  const tk=fmt(t),ts=dayStatus(tk);let cur=n,sh=shield;
+  if(ts==='min'||ts==='ide'){cur=n+1;sh=true;const m=tierOf(cur).m*(ts==='ide'?2:1);bonus+=Math.round(votesOn(tk)*(m-1))}
+  best=Math.max(best,cur);
+  const last=hist[hist.length-1],risk=ts!=='min'&&ts!=='ide'&&tasksOn(tk).length>0&&!shield&&n>0;
+  return{n:cur,base:n,shield:sh,today:ts,tier:tierOf(cur),next:nextTier(cur),bonus,best,hist:hist.slice(-13).concat([{k:tk,s:ts,n:cur,ev:ts==='min'||ts==='ide'?'up':''}]),risk,usedYesterday:!!(last&&last.ev==='shield')}}
+function votesAll(){return votesTotal()+combo().bonus}
+function comboLine(c){c=c||combo();return `${c.tier.ic} Kombo <b>${c.n}</b> · ${c.tier.name} ×${c.tier.m} · ${c.shield?'🛡':'<span style="opacity:.45">🛡</span>'}`}
+function comboInfo(){const c=combo(),ic={ide:'🔥',min:'🟢',no:'⚪',rest:'·'};
+  modal(`<h3>${c.tier.ic} Kombo: ${c.n} kun</h3>
+   <div class="row" style="gap:3px;margin:8px 0 4px;flex-wrap:wrap">${c.hist.map((h,j)=>`<div style="text-align:center;width:20px"><div style="font-size:16px">${j===c.hist.length-1&&h.s!=='min'&&h.s!=='ide'?'⏳':ic[h.s]}</div><div class="mut" style="font-size:9px">${parseD(h.k).getDate()}</div></div>`).join('')}</div>
+   <div class="mut sm" style="margin-bottom:10px">Oxirgi 14 kun: 🔥 ideal · 🟢 minimum · ⚪ o'tkazib yuborilgan · ⏳ bugun</div>
+   <div class="sm" style="line-height:1.6">
+   🟢 <b>Minimum</b> — vazifalarni kamida «½ minimum»ga yetkazing (yoki rejaning yarmi). Kombo <b>+1</b>.<br>
+   🔥 <b>Ideal</b> — reja 85%+. Kombo +1 va shu kun ovozlari <b>×2</b>.<br>
+   🛡 <b>Qalqon</b> — bitta bo'sh kun komboni buzmaydi, faqat muzlatadi. <b>Ikki kun ketma-ket</b> bo'sh qolsa — kombo 0. Minimum bajarilgan kuni qalqon qaytadi.<br>
+   ${TIERS.slice().reverse().filter(t=>t.n).map(t=>`${t.ic} ${t.n} kun — ${t.name} ×${t.m}`).join(' · ')}</div>
+   <div class="mut sm" style="margin-top:10px">Eng uzun kombo: <b>${c.best}</b> · Kombo bonusi: <b>+${c.bonus}</b> ovoz${c.next?` · ${c.next.ic} ${c.next.name}gacha ${c.next.n-c.n} kun`:''}</div>
+   <div class="row" style="margin-top:14px"><span class="sp"></span><button class="b pri" id="y">Tushunarli</button></div>`,(box,close)=>box.querySelector('#y').onclick=close)}
+/* Har harakat — o'zingizga «ovoz». Ovozlar o'ziga xosliklarga bo'linadi. Dam olish va uyqu ham ovoz beradi. */
+const IDN={body:['💪','Sog\'lom tana'],mind:['🧘','Xotirjam ong'],disc:['📋','Intizomli inson'],money:['💰','Tartibli moliya']};
+function listOf(id){for(const k in S.I.lists)if(S.I.lists[k].some(z=>z.id===id))return k;return ''}
+function idVotes(date){const r={},add=(k,n=1)=>{if(n)r[k]=(r[k]||0)+n};const d=parseD(date),w=weekIdx(d),i=dayIdx(d);
+  if(w>=0&&S.W[w])for(const g of S.W[w].goals)for(const t of g.ts)if(t.d[i])add('g:'+g.n);
+  const h=S.H[date];if(h){for(const id in (h.ck||{}))if(h.ck[id]){const l=listOf(id);add(l==='rest'?'mind':'disc')}
+    add('body',(h.ex||[]).length);if((h.water||0)>=S.HS.water)add('body');const sl=sleepHours(h);if(sl!=null&&sl>=7)add('body');if(h.grat)add('mind')}
+  const o=S.D[date];if(o){if(o.goals||o.gRead)add('disc');if(o.frog&&w>=0&&S.W[w]&&S.W[w].goals.some(g=>g.ts.some(t=>t.id===o.frog&&t.d[i]===2)))add('disc');if(o.finDone)add('money')}
+  return r}
+function votesOn(date){return Object.values(idVotes(date)).reduce((a,b)=>a+b,0)}
+function votesTotal(){let v=0;const t=todayD();for(const d=parseD(S.start);d<=t;d.setDate(d.getDate()+1))v+=votesOn(fmt(d));return v}
+function idName(k){if(k.startsWith('g:')){const n=k.slice(2),g=(S.W[Math.max(0,weekIdx(todayD()))]||S.W[0]).goals.find(x=>x.n===n);return['●',n,g?g.c:'var(--acc)']}const z=IDN[k]||['•',k];return[z[0],z[1],'']}
+function identityCard(days=7){const sum={};for(let k=0;k<days;k++){const v=idVotes(dayKey(-k));for(const x in v)sum[x]=(sum[x]||0)+v[x]}
+  const rows=Object.entries(sum).sort((a,b)=>b[1]-a[1]);if(!rows.length)return '';const mx=rows[0][1];
+  return `<div class="card"><h3>🪞 Kim bo'lib boryapman <span class="mut sm">· ${days} kun</span></h3>${rows.map(([k,n])=>{const[ic,nm,c]=idName(k);
+    return`<div class="row sm" style="margin:6px 0"><span style="width:20px;text-align:center;${c?'color:'+c:''}">${ic}</span><span class="sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm)}</span><div class="bar" style="width:90px"><i style="width:${n/mx*100}%;${c?'background:'+c:''}"></i></div><b style="width:30px;text-align:right">${n}</b></div>`}).join('')}
+    <div class="mut sm" style="margin-top:6px">Har bajarilgan ish — o'sha insonga bitta ovoz. Dam olish, uyqu (7+ soat) va xarajat yozish ham hisob.</div></div>`}
 const LVL=['Boshlovchi','Harakatdagi','Izchil','Intizomli','Kuchli','Ustoz','Namuna'];
 function level(v){const n=Math.floor(Math.sqrt(v/12));const cur=12*n*n,next=12*(n+1)*(n+1);return{n:n+1,name:LVL[Math.min(n,LVL.length-1)],p:(v-cur)/(next-cur),need:next-v}}
 function celebrate(msg){
@@ -406,11 +449,14 @@ function celebrate(msg){
   if(navigator.vibrate)navigator.vibrate([40,60,40]);
 }
 function snap(){const k=dayKey(0),w=weekIdx(todayD()),o=S.D[k]||{},f=o.frog&&tasksOn(k).find(z=>z.x.id===o.frog);
-  return{dp:dayPctOf(k),wp:w>=0?weekStat(w,dayIdx(todayD())).pct:null,frog:f?f.x.d[dayIdx(todayD())]===2:false,ideal:S.H[k]?idealScore(k).total:0,v:votesTotal()}}
+  return{dp:dayPctOf(k),wp:w>=0?weekStat(w,dayIdx(todayD())).pct:null,frog:f?f.x.d[dayIdx(todayD())]===2:false,ideal:S.H[k]?idealScore(k).total:0,v:votesAll(),cb:combo()}}
 function checkWins(b){const a=snap();
+  if(a.cb.tier.n>b.cb.tier.n)return celebrate(a.cb.tier.ic+' <b>Kombo '+a.cb.n+' — «'+a.cb.tier.name+'»!</b><br><span class="mut sm">Endi har ovoz ×'+a.cb.tier.m+'. Ikki kun ketma-ket qoldirmang.</span>');
+  if(a.cb.today==='ide'&&b.cb.today!=='ide')return celebrate('🔥 <b>Ideal kun! Kombo '+a.cb.n+'</b><br><span class="mut sm">Bugungi ovozlar ×2.</span>');
+  if((a.cb.today==='min')&&b.cb.today!=='min'&&b.cb.today!=='ide')return celebrate('🟢 <b>Minimum bajarildi — kombo '+a.cb.n+'</b><br><span class="mut sm">'+(b.cb.risk||!b.cb.shield?'Kombo qutqarildi, 🛡 qalqon qaytdi!':'Kun yutildi. Qolgani — bonus.')+'</span>');
   if(a.frog&&!b.frog)return celebrate('🐸 <b>Qurbaqa yeyildi!</b><br><span class="mut sm">Kunning eng og\'iri ortda qoldi.</span>');
   if(a.dp===1&&b.dp!==1)return celebrate('🏆 <b>Bugungi reja 100%!</b><br><span class="mut sm">Siz va\'dangizni bajardingiz.</span>');
-  if(a.wp>=.85&&!(b.wp>=.85))return celebrate('🔥 <b>Hafta bahosi 85% dan oshdi!</b><br><span class="mut sm">Shu sur\'atda maqsad albatta keladi.</span>');
+  if(a.wp>=.85&&!(b.wp>=.85)){const rw=(S.R[weekIdx(todayD())]||{}).rew;return celebrate('🔥 <b>Hafta bahosi 85% dan oshdi!</b><br><span class="mut sm">'+(rw?'🎁 Mukofot ochildi: '+esc(rw):'Shu sur\'atda maqsad albatta keladi.')+'</span>')}
   if(a.ideal>=80&&b.ideal<80)return celebrate('✦ <b>Ideal kun: '+a.ideal+'%</b><br><span class="mut sm">Bugun siz eng yaxshi versiyangizsiz.</span>');
   const lb=level(b.v),la=level(a.v);if(la.n>lb.n)return celebrate('⭐ <b>Yangi daraja: '+la.n+' — «'+la.name+'»</b><br><span class="mut sm">'+a.v+' ta ovoz yig\'dingiz.</span>');
 }
@@ -455,11 +501,12 @@ function rToday(){
   const ts=tasksOn(key);
   let plan=0,done=0;for(const {x} of ts){plan++;done+=score(x.d[i])}
   const ws=weekStat(w,i);
-  const qt=QUOTES[dayHash(key)%QUOTES.length],vt=votesOn(key),tv=votesTotal(),lv=level(tv);
+  const qt=QUOTES[dayHash(key)%QUOTES.length],cb=combo(),vt=Math.round(votesOn(key)*cb.tier.m*(cb.today==='ide'?2:1)),tv=votesTotal()+cb.bonus,lv=level(tv);
   // 1) natija
   let h=`<div class="card row">${ring(plan?done/plan:0)}<div class="sp"><b>Bugun: ${done%1?done.toFixed(1):done} / ${plan}</b>
     <div class="mut sm">Hafta: <b style="color:${ws.pct==null?'inherit':ws.pct>=.85?'var(--ok)':'var(--acc)'}">${ws.pct==null?'—':Math.round(ws.pct*100)+'%'}</b> · maqsad 85%</div>
-    <div class="sm" style="margin-top:6px">🗳 ${vt} ovoz · ${lv.n}-daraja «${lv.name}»</div><div class="lvl"><i style="width:${lv.p*100}%"></i></div></div></div>`;
+    <div class="sm" style="margin-top:6px;cursor:pointer" onclick="comboInfo()">${comboLine(cb)} <span class="mut">ⓘ</span></div>
+    <div class="mut sm" style="margin-top:3px">🗳 ${vt} ovoz · ${lv.n}-daraja «${lv.name}»</div><div class="lvl"><i style="width:${lv.p*100}%"></i></div></div></div>`;
   // 2) faqat BITTA keyingi qadam
   h+=nextStep(key,o,plan,hr);
   // 3) qurbaqa
@@ -473,18 +520,19 @@ function rToday(){
   for(const [gi,g] of ensureWeek(w).goals.entries()){
     const list=ts.filter(z=>z.gi===gi).sort((a,b)=>rank(a.x)-rank(b.x));if(!list.length)continue;
     body+=`<div class="card"><h3><span class="dot" style="background:${g.c}"></span>${esc(g.n)}</h3>`;
-    for(const {x,ti} of list){const sub=[tgt(x)?'🍅 '+pomoCount(key,x.id)+'/'+tgt(x):'',x.d[i]===2?'Bajarildi':x.d[i]===1?'Qisman':''].filter(Boolean).join(' · ');
+    for(const {x,ti} of list){const sub=[tgt(x)?'🍅 '+pomoCount(key,x.id)+'/'+tgt(x):'',x.d[i]===2?'Bajarildi ✓':x.d[i]===1?'Minimum ✓':x.mn?'min: '+esc(x.mn):''].filter(Boolean).join(' · ');
       body+=`<div class="task" style="${x.pr==='E'?'opacity:.55':''}"><button class="st s${x.d[i]}" onclick="cycle(${w},${gi},${ti},${i})">${x.d[i]===2?'✓':''}</button>
         <div class="sp" onclick="taskMenu('${key}','${x.id}')" style="cursor:pointer">${o.frog===x.id?'🐸 ':''}${x.pr?`<span class="prb pr${x.pr}">${x.pr}</span> `:''}${esc(x.n)}${sub?`<div class="mut sm">${sub}</div>`:''}</div>
         <button class="mini" title="Amallar" aria-label="Amallar" onclick="taskMenu('${key}','${x.id}')">⋯</button></div>`}
     body+='</div>';
   }
   if(!plan)body='<div class="card mut">Bugunga reja yo\'q. «Hafta» bo\'limida taktika qo\'shing.</div>';
-  else body+=`<div class="mut sm" style="padding:0 4px 12px">Doirachani bosing: 1 marta — qisman, 2 marta — bajarildi. Vazifa nomini yoki ⋯ ni bosing: qurbaqa, ustuvorlik (ABCDE), pomidor.</div>`;
+  else body+=`<div class="mut sm" style="padding:0 4px 12px">Doirachani bosing: 1 marta — <b>minimum</b> (½), 2 marta — <b>to'liq</b>. Minimum ham komboni saqlaydi. Vazifa nomini yoki ⋯ ni bosing: qurbaqa, ustuvorlik (ABCDE), pomidor.</div>`;
   // 5) qo'shimcha: ideal kun, eslatmalar, iqtibos — pastda
   let tail='';
   {const isc=idealScore(key);tail+=`<div class="card row" style="cursor:pointer" onclick="idealSub='kun';idealDay=null;go('ideal')"><span style="font-size:22px">✦</span><div class="sp"><b>Ideal kun: ${isc.total}%</b><div class="mut sm">${S.H[key]&&sleepHours(S.H[key])!=null?'Uyqu '+sleepHours(S.H[key]).toFixed(1)+' soat · ':'Uyqu kiritilmagan · '}sport ${exMin(S.H[key])} daq · suv ${(S.H[key]&&S.H[key].water)||0}/${S.HS.water}</div></div><span class="mut">›</span></div>`}
   tail+=banners(w);
+  tail+=identityCard(7);
   tail+=`<div class="card quote"><div class="q">«${esc(qt[0])}»</div>${qt[1]?`<div class="a">— ${esc(qt[1])}</div>`:''}<div class="ctx">${esc(ctxLine())}</div></div>`;
   $('#app').innerHTML=h+body+tail;
 }
@@ -492,6 +540,7 @@ function rToday(){
 function nextStep(key,o,plan,hr){
   const card=(ic,t,sub,btn,fn)=>`<div class="card ask" onclick="${fn}"><span style="font-size:26px">${ic}</span><div class="sp"><b>${t}</b><div class="mut sm">${sub}</div></div><span class="b sm">${btn}</span></div>`;
   const a=askCards(true);if(a)return a;
+  {const c=combo();if(c.base>0&&c.usedYesterday&&c.today!=='min'&&c.today!=='ide'&&plan)return card('🛡','Komboni qutqaring!',`Kecha qalqon ishlatildi. Bugun <b>minimum</b> yetarli — ${c.base} kunlik kombo saqlanadi.`,'Ko\'rish','comboInfo()')}
   if(AS().goal==='write'&&!o.goals)return card('✍️','Bugungi maqsadlarni yozish','«Men…» bilan, 3–10 ta','Yozish',`goalsForm('${key}')`);
   if(AS().goal!=='write'&&!o.gRead)return card('🎯','Kunlik ko\'rib chiqish','12 haftalik maqsadlar va bugungi reja — 30 soniya','Ko\'rish','reviewGoals()');
   if(plan&&!o.frog)return card('🐸','Qurbaqani tanlang','Bugungi eng qiyin, eng muhim ish qaysi? Vazifani bosing → «Qurbaqa»','Tanlash',`frogPick('${key}')`);
@@ -543,7 +592,7 @@ function rWeek(){
       h+='</tr>'}
     h+='</table></div>';
   }
-  h+='<div class="mut sm" style="padding:0 4px">Faqat bugungi ustun belgilanadi. Katak: bo\'sh — reja; ½ — qisman; ✓ — bajarildi; qizil chegara — o\'tib ketgan, belgilanmagan.</div>';
+  h+='<div class="mut sm" style="padding:0 4px">Faqat bugungi ustun belgilanadi. Katak: bo\'sh — reja; ½ — minimum; ✓ — bajarildi; qizil chegara — o\'tib ketgan, belgilanmagan.</div>';
   if(planMode)h+=`<button class="b" style="width:100%;margin-bottom:12px;border-style:dashed" onclick="dirForm(${w},-1)">＋ Yangi yo'nalish</button>`;
   else if(!wk.goals.length)h+=`<div class="card mut">Hali yo'nalish yo'q. «✎ Reja» ni bosib, birinchi yo'nalishni qo'shing (masalan: Sog'liq, Ish, Til).</div>`;
   $('#app').innerHTML=h;
@@ -560,6 +609,7 @@ function propagate(w,id,fn){for(let j=w+1;j<S.W.length;j++)for(const g of S.W[j]
 function taskForm(t,goals,gi){
   return `<label>Maqsad</label><select id="fg">${goals.map((g,i)=>`<option value="${i}" ${i===gi?'selected':''}>${esc(g.n)}</option>`).join('')}</select>
   <label>Nomi</label><input id="fn" value="${esc(t?t.n:'')}" placeholder="Masalan: 1 soat ortopediya">
+  <label>Minimum <span class="mut">(og'ir kunda ham qilsa bo'ladigan eng kichik qismi)</span></label><input id="fmn" value="${esc(t&&t.mn||'')}" placeholder="Masalan: 10 daqiqa / 2 bet / 1 mashq">
   <label>Kuniga necha pomidor 🍅 <span class="mut">(0 — pomidorsiz)</span></label><input id="fp" type="number" inputmode="numeric" min="0" max="20" value="${t?tgt(t):0}">
   <label>Qaysi kunlari</label><div class="days">${DAYS.map((d,i)=>`<label class="${!t||t.p[i]?'on':''}"><input type="checkbox" ${!t||t.p[i]?'checked':''}>${d}</label>`).join('')}</div>`;
 }
@@ -571,12 +621,12 @@ function addTask(){
   modal(`<h3>Yangi taktika</h3><div class="mut sm">Taktika — 12 haftalik maqsadga olib boradigan, haftada bajariladigan aniq ish («1 soat ortopediya»).</div>${taskForm(null,wk.goals,0)}<div class="row" style="margin-top:14px"><button class="b" id="cx">Bekor</button><span class="sp"></span><button class="b pri" id="ok">Qo'shish</button></div>`,(box,close)=>{
     bindDays(box);box.querySelector('#cx').onclick=close;
     box.querySelector('#ok').onclick=()=>{
-      const n=box.querySelector('#fn').value.trim(),gi=+box.querySelector('#fg').value,p=readDays(box),pm=Math.max(0,Math.min(20,Math.round(+box.querySelector('#fp').value||0)));
+      const n=box.querySelector('#fn').value.trim(),gi=+box.querySelector('#fg').value,p=readDays(box),pm=Math.max(0,Math.min(20,Math.round(+box.querySelector('#fp').value||0))),mn=box.querySelector('#fmn').value.trim().slice(0,60);
       if(!n)return toast('Nom kiriting');
       const g=wk.goals[gi];
       if(g.ts.some(x=>norm(x.n)===norm(n)))return toast('Bu nomli vazifa allaqachon bor');
       const id=uid('t');
-      for(let j=w;j<S.W.length;j++){const gg=S.W[j].goals.find(x=>x.n===g.n);if(gg)gg.ts.push({id,n,p:[...p],d:[0,0,0,0,0,0,0],pr:'',pm})}
+      for(let j=w;j<S.W.length;j++){const gg=S.W[j].goals.find(x=>x.n===g.n);if(gg)gg.ts.push({id,n,p:[...p],d:[0,0,0,0,0,0,0],pr:'',pm,mn})}
       save();close();render();toast('Qo\'shildi');
     }});
 }
@@ -586,8 +636,8 @@ function editTask(w,gi,k){
    <div class="mut sm" style="margin-top:8px">O'zgarishlar shu va keyingi haftalarga qo'llanadi. O'tgan haftalar tarixi saqlanadi.</div>
    <div class="row" style="margin-top:14px"><button class="b dng" id="del">O'chirish</button><span class="sp"></span><button class="b" id="cx">Bekor</button><button class="b pri" id="ok">Saqlash</button></div>`,(box,close)=>{
     bindDays(box);box.querySelector('#fg').disabled=true;box.querySelector('#cx').onclick=close;
-    box.querySelector('#ok').onclick=()=>{const n=box.querySelector('#fn').value.trim(),p=readDays(box),pm=Math.max(0,Math.min(20,Math.round(+box.querySelector('#fp').value||0)));if(!n)return toast('Nom kiriting');
-      for(let j=w;j<S.W.length;j++)for(const gg of S.W[j].goals)for(const x of gg.ts)if(x.id===t.id){x.n=n;x.pm=pm;if(j===w||x.d.every(v=>!v))x.p=[...p]}
+    box.querySelector('#ok').onclick=()=>{const n=box.querySelector('#fn').value.trim(),p=readDays(box),pm=Math.max(0,Math.min(20,Math.round(+box.querySelector('#fp').value||0))),mn=box.querySelector('#fmn').value.trim().slice(0,60);if(!n)return toast('Nom kiriting');
+      for(let j=w;j<S.W.length;j++)for(const gg of S.W[j].goals)for(const x of gg.ts)if(x.id===t.id){x.n=n;x.pm=pm;x.mn=mn;if(j===w||x.d.every(v=>!v))x.p=[...p]}
       save();close();render()};
     box.querySelector('#del').onclick=async()=>{close();if(!await ask('«'+t.n+'» shu va keyingi haftalardan o\'chirilsinmi?',"O'chirish",true))return;
       for(let j=w;j<S.W.length;j++)for(const gg of S.W[j].goals)gg.ts=gg.ts.filter(x=>x.id!==t.id);
@@ -649,11 +699,11 @@ function rStats(){
   h+=`<div class="card"><h3>🎯 12 haftalik maqsadlar</h3>${wk.goals.map((g,gi)=>{const G=C.goals[g.n]||{};const p=G.target?Math.max(0,Math.min(1,(G.cur||0)/G.target)):null;
       return`<div class="task" style="display:block;cursor:pointer" onclick="goalForm(${c},${gi})"><div class="row"><span class="dot" style="background:${g.c}"></span><b class="sp">${esc(g.n)}</b><span class="pill">${g.ts.length} taktika</span></div>
         <div class="sm" style="margin:4px 0 0 20px">${G.aim?esc(G.aim):'<span class="mut">Maqsad yozilmagan — bosing</span>'}</div>
-        ${p!=null?`<div class="row sm" style="margin:6px 0 0 20px"><div class="sp bar"><i style="width:${p*100}%;background:${g.c}"></i></div><span>${G.cur??0} / ${G.target} ${esc(G.unit||'')}</span></div>`:''}${(()=>{const n=pomoCycleGoal(c,g.n);return n?`<div class="mut sm" style="margin:4px 0 0 20px">🍅 ${n} pomidor shu siklda ≈ ${Math.round(n*S.PS.work/60*10)/10} soat</div>`:''})()}</div>`}).join('')}
+        ${p!=null?`<div class="row sm" style="margin:6px 0 0 20px"><div class="sp bar"><i style="width:${p*100}%;background:${g.c}"></i></div><span>${G.cur??0} / ${G.target} ${esc(G.unit||'')}</span></div>`:''}${bossLine(c,g)}${(()=>{const n=pomoCycleGoal(c,g.n);return n?`<div class="mut sm" style="margin:4px 0 0 20px">🍅 ${n} pomidor shu siklda ≈ ${Math.round(n*S.PS.work/60*10)/10} soat</div>`:''})()}</div>`}).join('')}
     <div class="mut sm" style="margin-top:8px">Natija (lag) — 12 hafta oxirida o'lchanadigan son. Taktikalar (lead) — har hafta qilinadigan ishlar, ular «Hafta» bo'limida.${wk.goals.length>3?' Kitob bir siklga 1–3 ta maqsadni tavsiya qiladi.':''}</div></div>`;
   h+=`<div class="card"><h3>📊 Haftalik bajarilish bahosi</h3><div style="position:relative"><div class="chart">${sc.map(x=>`<div style="height:${x.pct==null?2:Math.max(2,x.pct*100)}%;background:${x.pct==null?'#ffffff14':col(x.pct)};${x.w===cw?'outline:2px solid #f2f4f8;outline-offset:1px':''}"><span>${x.pct==null?'':Math.round(x.pct*100)}</span></div>`).join('')}</div>
      <div style="position:absolute;left:0;right:0;bottom:${Math.round(106*.85)}px;border-top:1px dashed #e9ecf2;opacity:.45"></div></div>
-     <div class="chartx">${sc.map(x=>`<span>${x.j+1}</span>`).join('')}</div><div class="mut sm" style="margin-top:6px">Punktir — 85% chegarasi. Qisman bajarilgan = 0.5.</div></div>`;
+     <div class="chartx">${sc.map(x=>`<span>${x.j+1}</span>`).join('')}</div><div class="mut sm" style="margin-top:6px">Punktir — 85% chegarasi. Minimum (½) = 0.5.</div></div>`;
   const wl=sc.filter(x=>x.w<=cw).reverse();
   h+=`<div class="card"><h3>📝 Haftalik xulosalar (WAM)</h3>${wl.length?wl.map(x=>{const R=S.R[x.w];return`<div class="tx" style="cursor:pointer" onclick="wamForm(${x.w})"><span class="pill" style="min-width:44px;text-align:center">${x.j+1}-h</span>
       <span class="sp sm">${R&&R.saved?esc(R.next?'🎯 '+R.next:(R.ok||'Yozilgan')):'<span class="mut">Yozilmagan — bosing</span>'}</span><b style="color:${col(x.pct)}">${x.pct==null?'—':Math.round(x.pct*100)+'%'}</b></div>`}).join(''):'<div class="mut sm">Hali hafta o\'tmagan.</div>'}</div>`;
@@ -677,13 +727,25 @@ function wamForm(w){const R=S.R[w]||{},B=R.blocks||{},s=weekStat(w);
    ${[['strat','Strategik blok: 3 soat, telefonsiz, eng muhim ish'],['buf','Bufer bloklar: kuniga 30–60 daq xabar va mayda ishlar uchun'],['brk','Erkin blok (breakout): 3 soat dam yoki o\'zingiz uchun']].map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:6px 0"><input type="checkbox" style="width:auto" id="b_${k}" ${B[k]?'checked':''}>${l}</label>`).join('')}
    <label>✅ Nima yaxshi bo'ldi?</label><textarea id="w_ok" style="min-height:60px;font-size:14px">${esc(R.ok||'')}</textarea>
    <label>⛔ Nima to'sqinlik qildi?</label><textarea id="w_bad" style="min-height:60px;font-size:14px">${esc(R.bad||'')}</textarea>
-   <label>🎯 Keyingi hafta uchun bitta asosiy fokus (haftaning «qurbaqasi»)</label><input id="w_next" value="${esc(R.next||'')}">${BTN}`,(box,close)=>{
+   <label>🎯 Keyingi hafta uchun bitta asosiy fokus (haftaning «qurbaqasi»)</label><input id="w_next" value="${esc(R.next||'')}">
+   <label>🎁 Keyingi hafta 85% bo'lsa — o'zimga mukofot</label><input id="w_rew" value="${esc((S.R[w+1]||{}).rew||'')}" placeholder="Masalan: sevimli restoran, kino kechasi">${BTN}`,(box,close)=>{
     const q=x=>box.querySelector(x);q('#cx').onclick=close;
-    q('#ok').onclick=()=>{S.R[w]={saved:true,ok:q('#w_ok').value.trim(),bad:q('#w_bad').value.trim(),next:q('#w_next').value.trim(),blocks:{strat:q('#b_strat').checked,buf:q('#b_buf').checked,brk:q('#b_brk').checked}};save();close();render();toast('Xulosa saqlandi ✓')}})}
+    q('#ok').onclick=()=>{const rw=q('#w_rew').value.trim();if(rw||S.R[w+1])(S.R[w+1]=S.R[w+1]||{}).rew=rw;S.R[w]={...(S.R[w]||{}),saved:true,ok:q('#w_ok').value.trim(),bad:q('#w_bad').value.trim(),next:q('#w_next').value.trim(),blocks:{strat:q('#b_strat').checked,buf:q('#b_buf').checked,brk:q('#b_brk').checked}};save();close();render();toast('Xulosa saqlandi ✓')}})}
+function rewardForm(w){modal(`<h3>🎁 Hafta mukofoti</h3><div class="mut sm">Hafta bahosi 85% ga yetsa, o'zingizga nima sovg'a qilasiz? Oldindan aniq yozing — shunda u haqiqiy maqsadga aylanadi.</div>
+   <input id="rw" value="${esc((S.R[w]||{}).rew||'')}" placeholder="Masalan: sevimli restoran, kino kechasi, yangi kitob">${BTN}`,(box,close)=>{box.querySelector('#cx').onclick=close;
+   box.querySelector('#ok').onclick=()=>{(S.R[w]=S.R[w]||{}).rew=box.querySelector('#rw').value.trim();save();close();render();toast('Saqlandi 🎁')}})}
 function visionForm(){modal(`<h3>🌅 Orzu</h3>
    <label>Uzoq muddatli orzu: 10 yildan keyin hayotingiz, ishingiz, oilangiz qanday?</label><textarea id="v1" style="min-height:90px;font-size:14px">${esc(S.V.long)}</textarea>
    <label>3 yil ichida nimaga erishmoqchisiz?</label><textarea id="v2" style="min-height:90px;font-size:14px">${esc(S.V.three)}</textarea>${BTN}`,(box,close)=>{
     box.querySelector('#cx').onclick=close;box.querySelector('#ok').onclick=()=>{S.V={long:box.querySelector('#v1').value.trim(),three:box.querySelector('#v2').value.trim()};save();close();render()}})}
+/* 12 haftalik maqsad — «boss». Uning joni siz bajargan taktikalar bilan kamayadi. */
+function bossHP(c,gname){const cw=weekIdx(todayD());let done=0,plan=0,per=0;
+  for(let k=0;k<12;k++){const w=c*CYC+k,wk=S.W[w];const g=wk&&wk.goals.find(x=>x.n===gname);
+    if(g){const pw=g.ts.reduce((a,t)=>a+t.p.filter(Boolean).length,0);if(w<=cw){plan+=pw;per=pw;done+=g.ts.reduce((a,t)=>a+t.d.reduce((s,v)=>s+score(v),0),0)}else plan+=pw}
+    else if(w>cw)plan+=per}
+  return plan?Math.max(0,1-done/plan):null}
+function bossLine(c,g){const hp=bossHP(c,g.n);if(hp==null)return '';const dead=hp<=.15;
+  return `<div class="row sm" style="margin:6px 0 0 20px;gap:8px"><span>${dead?'🏆':'👾'}</span><div class="sp bar" style="height:8px"><i style="width:${hp*100}%;background:linear-gradient(90deg,#ff6b6b,#ff9f43)"></i></div><span class="mut" style="width:86px;text-align:right">${dead?'Yengildi!':'Boss jon: '+Math.round(hp*100)+'%'}</span></div>`}
 function goalForm(c,gi){const g=ensureWeek(Math.max(weekIdx(todayD()),c*CYC)).goals[gi];if(!g)return;const C=ensureC(c),G=C.goals[g.n]||{};
   modal(`<h3>🎯 ${esc(g.n)}: 12 haftalik maqsad</h3>
    <label>Aniq va o'lchanadigan maqsad (masalan: «Turk tili B1 testidan 70+ ball»)</label><input id="g1" value="${esc(G.aim||'')}">
@@ -729,8 +791,8 @@ function statsDetail(){
   h+=`<div class="card"><h3>Vazifalar (oxirgi 4 hafta)</h3>${rows.map(a=>{const p=a.d/a.p;return`<div class="row sm" style="margin:6px 0"><span class="dot" style="background:${a.c}"></span><span class="sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.n)}</span><div class="bar" style="width:70px"><i style="width:${p*100}%;${p<.4?'background:var(--bad)':p<.7?'background:var(--acc)':''}"></i></div><span style="width:38px;text-align:right">${Math.round(p*100)}%</span></div>`}).join('')}
     ${rows.some(a=>a.d/a.p<.3)?'<div class="mut sm" style="margin-top:6px">40% dan past vazifalarni kamroq kunga qo\'ying yoki vaqtincha olib tashlang.</div>':''}</div>`;
   // ketma-ketlik
-  let streak=0;const t=todayD();for(let k=1;k<400;k++){const d=new Date(t);d.setDate(d.getDate()-k);const w=weekIdx(d);if(w<0)break;const{p,m}=dayMarks(w,dayIdx(d));if(!p)continue;if(m/p>=.5)streak++;else break}
-  h+=`<div class="card row"><div style="font-size:30px">🔥</div><div><b>${streak} kun</b> ketma-ket<div class="mut sm">Rejaning kamida yarmi bajarilgan kunlar (kechagacha)</div></div></div>`;
+  {const c=combo();h+=`<div class="card row" style="cursor:pointer" onclick="comboInfo()"><div style="font-size:30px">${c.tier.ic}</div><div class="sp"><b>Kombo: ${c.n} kun</b> · ${c.tier.name} ×${c.tier.m}<div class="mut sm">Eng uzun: ${c.best} · bonus +${c.bonus} ovoz · 🛡 ${c.shield?'bor':'yo\'q'}</div></div><span class="mut">›</span></div>`}
+  h+=identityCard(30);
   return h;
 }
 
@@ -1104,7 +1166,7 @@ function startEvening(key){
   key=key||dayKey(0);const h=H(key),d=parseD(key),i=dayIdx(d),ts=tasksOn(key),isT=key===dayKey(0),tk=fmt(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)),tts=tasksOn(tk),o=D(key),w=weekIdx(d);const b=snap();
   const st=[
     ...ts.map(z=>({q:`«${esc(z.x.n)}»`,sub:`${isT?'Bugun':human(d)} bajardingizmi?${o.frog===z.x.id?' 🐸 Bu — qurbaqa.':''}`,type:'chips',when:()=>z.x.d[i]!==2,
-      opts:[{v:2,ic:'✅',l:'Ha, to\'liq'},{v:1,ic:'🌓',l:'Qisman'},{v:0,ic:'➖',l:'Yo\'q, bugun bo\'lmadi'}],get:()=>z.x.d[i]||undefined,set:v=>z.x.d[i]=v})),
+      opts:[{v:2,ic:'✅',l:'Ha, to\'liq'},{v:1,ic:'🌓',l:z.x.mn?'Minimum: '+z.x.mn:'Minimum (bir qismi)'},{v:0,ic:'➖',l:'Yo\'q, bugun bo\'lmadi'}],get:()=>z.x.d[i]||undefined,set:v=>z.x.d[i]=v})),
     {q:'🏋️ Sport qildingizmi?',sub:'Har qanday harakat hisob.',type:'chips',when:()=>!(h.ex&&h.ex.length),
       opts:[{v:'walk:30',ic:'🚶',l:'Yurish 30 daq'},{v:'cardio:30',ic:'🏃',l:'Kardio 30 daq'},{v:'strength:45',ic:'🏋️',l:'Kuch mashqi 45 daq'},{v:'stretch:15',ic:'🧘',l:'Cho\'zilish 15 daq'},{v:'sport:60',ic:'⚽',l:'O\'yin 60 daq'},{v:'',ic:'🛋',l:'Bugun yo\'q'}],
       set:v=>{if(v){const[k,m]=v.split(':');(h.ex=h.ex||[]).push({k,m:+m})}}},
@@ -1122,7 +1184,7 @@ function startEvening(key){
       {q:'Nima to\'sqinlik qildi?',sub:'Halol yozing — bu ayb emas, keyingi hafta uchun ma\'lumot.',type:'text',get:()=>(S.R[w]||{}).bad||'',set:v=>{(S.R[w]=S.R[w]||{}).bad=v}},
       {q:'🎯 Keyingi haftaning bitta asosiy fokusi?',type:'text',get:()=>(S.R[w]||{}).next||'',set:v=>{const r=(S.R[w]=S.R[w]||{});r.next=v;r.saved=true}}]:[]),
     {type:'end',ic:'🌙',q:'Kun yakunlandi',html:()=>{const p=dayPctOf(key),v=votesOn(key),sc=idealScore(key).total;
-      return `Reja: <b>${p==null?'—':Math.round(p*100)+'%'}</b> · Ideal kun: <b>${sc}%</b> · Ovozlar: <b>${v}</b><br><br>${p!=null&&p>=.85?'Zo\'r kun! Siz va\'dangizni bajardingiz. 💪':p!=null&&p>=.5?'Yaxshi kun. Ertaga qurbaqadan boshlang — yana yaxshiroq bo\'ladi.':'Og\'ir kun bo\'ldi — bu normal. Muhimi: ertaga ikkinchi kun ketma-ket qoldirmang. 🌱'}<br><br>${isT?`Yaxshi dam oling. Yotish vaqti: <b>${S.HS.bed}</b> 😴`:''}`},btn:'Xayrli tun'}];
+      const c=combo();return `Reja: <b>${p==null?'—':Math.round(p*100)+'%'}</b> · Ideal kun: <b>${sc}%</b> · Ovozlar: <b>${v}</b><br>${isT?comboLine(c)+'<br>'+(c.today==='ide'?'🔥 Ideal kun — kombo o\'sdi!':c.today==='min'?'🟢 Minimum bajarildi — kombo o\'sdi.':c.shield&&c.base?'🛡 Bugun qalqon ishlatiladi — kombo muzlaydi. Ertaga minimum bilan qutqaring!':c.base?'💔 Ikki kun ketma-ket — kombo yangidan boshlanadi. Ertaga 1-kun!':''):''}<br>${p!=null&&p>=.85?'Zo\'r kun! Siz va\'dangizni bajardingiz. 💪':p!=null&&p>=.5?'Yaxshi kun. Ertaga qurbaqadan boshlang — yana yaxshiroq bo\'ladi.':'Og\'ir kun bo\'ldi — bu normal. Muhimi: ertaga ikkinchi kun ketma-ket qoldirmang. 🌱'}<br><br>${isT?`Yaxshi dam oling. Yotish vaqti: <b>${S.HS.bed}</b> 😴`:''}`},btn:'Xayrli tun'}];
   wizard(isT?'Kechki savollar':human(d)+' — to\'ldirish',st,()=>{o.pmDone=true;save();render();checkWins(b)});
 }
 function missedYesterday(){const y=dayKey(-1),o=S.D[y]||{};if(o.pmDone)return false;const ts=tasksOn(y);if(!ts.length)return false;const i=dayIdx(parseD(y));return ts.every(z=>!z.x.d[i])}
@@ -1182,6 +1244,7 @@ function remText(key,slot){const ts=tasksOn(key),o=S.D[key]||{},left=ts.filter(z
     return[ts.length?`🎯 Bugun ${ts.length} ta taktika`:'🎯 Kun yo\'nalishi',ts.length?`Eng muhimidan boshlang: «${nm(left[0])}». ${q}`:q]}
   if(slot===1){const nx=left.find(z=>tgt(z.x))||left[0];
     return[`⚡ Kun yarmi: ${done%1?done.toFixed(1):done} / ${ts.length}`,nx?`Bitta pomidor — 25 daqiqa: «${nm(nx)}».`:q]}
+  {const c=combo();if(slot===2&&c.base>0&&c.today!=='min'&&c.today!=='ide'&&(c.usedYesterday||!c.shield))return['🛡 Komboni qutqaring!',`${c.base} kunlik kombo xavfda. Minimum yetarli: ${left.slice(0,2).map(z=>'«'+(z.x.mn||nm(z))+'»').join(', ')}.`]}
   return[`🏁 Kun tugashiga oz qoldi`,left.length?`Qolgan ${left.length} ta: ${left.slice(0,2).map(z=>'«'+nm(z)+'»').join(', ')}. 85% yetadi — oxirgi turtki!`:q]}
 function remNotifs(){if(!AS().rem)return[];const out=[],now=Date.now(),rt=AS().rt||AS_DEF.rt;
   for(let dd=0;dd<3;dd++){const key=dayKey(dd),d=parseD(key);

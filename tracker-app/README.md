@@ -67,3 +67,13 @@ Asosiy bildirishnomalardan tashqari kuniga 3 ta eslatma (standart 10:00, 14:00, 
 ## Faqat bugungi kun belgilanadi
 
 «Hafta» jadvalida bajarilganini faqat bugungi ustunda belgilash mumkin; o'tgan va kelgusi kunlar qulflangan (xira). Rejani («✎ Reja») istalgan kun uchun o'zgartirish mumkin. Kechagi kunni keyin to'ldirish taklifi ham olib tashlandi.
+
+## O'yin: Kombo, ovozlar, boss va mukofot
+
+- **Kombo.** Har bir vazifaning *minimumi* bor (½ katak). Kun yakunida kamida minimum bajarilgan bo'lsa (rejaning 50%+), kombo +1. Reja 85%+ bo'lsa, bu ideal kun va shu kun ovozlari ×2.
+- **Qalqon 🛡.** Bitta bo'sh kun komboni buzmaydi, faqat muzlatadi. Ikki kun ketma-ket bo'sh qolsa, kombo 0 ga tushadi. Minimum bajarilgan kuni qalqon qaytadi.
+- **Kombo darajalari:** 3 kun 🔸 ×1.2 · 7 kun 🔥 ×1.5 · 21 kun ⚡ ×2 · 66 kun 💎 ×3 (ovoz bonusi).
+- **Ovozlar va o'ziga xoslik.** Har bajarilgan ish o'sha insonga bitta ovoz beradi: yo'nalishlar, Sog'lom tana (sport, suv, 7+ soat uyqu), Xotirjam ong (dam olish, shukr), Intizomli inson (tartiblar, qurbaqa, ko'rib chiqish), Tartibli moliya. «Bugun» sahifasida «Kim bo'lib boryapman» kartasi bor.
+- **Boss 👾.** Har bir 12 haftalik maqsadning jon chizig'i bajarilgan taktikalar bilan kamayadi.
+- **Hafta mukofoti 🎁.** 85% uchun oldindan belgilanadi. Ostona o'tilganda «Mukofot ochildi!» chiqadi.
+- **Komboni qutqarish.** Qalqon ishlatilgan kuni «Bugun» sahifasida va 17:30 dagi eslatmada «🛡 Komboni qutqaring!» deb eslatiladi.
